@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向三 · 网格账簿 — 记账 App</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --paper:#F6F4ED; --ink:#17171A; --ink2:#4F4F49; --ink3:#6E6E66;
+    --line:#D8D5CA; --red:#B33A2B;
+  }
+  body{background:var(--paper);color:var(--ink);
+    font-family:"Helvetica Neue","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;padding:44px 40px 60px}
+  .mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace;font-variant-numeric:tabular-nums}
+  .serif{font-family:"Songti SC","Noto Serif CJK SC","Source Han Serif SC",SimSun,serif}
+
+  /* 板面 */
+  .head{display:flex;align-items:flex-end;justify-content:space-between;
+        border-top:2px solid var(--ink);padding-top:16px;margin-bottom:34px}
+  .head .l{display:flex;align-items:baseline;gap:20px}
+  .head .kicker{font-size:12px;letter-spacing:.3em;color:var(--ink3)}
+  .head h1{font-size:34px;font-weight:700;letter-spacing:-.01em}
+    .head .meta{font-size:12px;color:var(--ink2);line-height:1.9;text-align:right;letter-spacing:.04em}
+
+  .strip{display:flex;gap:44px;align-items:flex-start;position:relative}
+  .slotbox{width:346px;height:730px;position:relative;flex:none}
+  .slotbox:nth-child(4n+1){margin-top:18px}
+  .slotbox .phone{transform:scale(.8);transform-origin:top left;position:absolute;top:0;left:0}
+  .slotbox .cap{position:absolute;top:-26px;left:0;font-size:12px;letter-spacing:.14em;color:var(--ink3);white-space:nowrap}
+  .conn{align-self:center;width:44px;height:1px;background:var(--ink3);position:relative;margin-top:-6px}
+  .conn:after{content:"";position:absolute;right:0;top:-2.5px;width:5px;height:5px;
+    border-right:1px solid var(--ink3);border-bottom:1px solid var(--ink3);transform:rotate(-45deg)}
+  .conn b{position:absolute;top:-21px;left:50%;transform:translateX(-50%);font-size:12px;color:var(--ink3);
+    letter-spacing:.08em;white-space:nowrap;font-weight:400;z-index:5}
+
+  /* Android 壳 */
+  .phone{width:432px;padding:10px;background:#1a1a1a;border-radius:44px;
+    box-shadow:0 0 0 2px #2a2a2a,0 18px 48px rgba(0,0,0,.26)}
+  .screen{position:relative;width:412px;height:892px;border-radius:36px;overflow:hidden;background:var(--paper)}
+  .statusbar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;
+    justify-content:space-between;padding:0 24px;font-size:14px;font-weight:500;z-index:20;pointer-events:none}
+  .statusbar .ic{display:flex;align-items:center;gap:6px}
+  .statusbar .bat{width:22px;height:10px;border:1.5px solid currentColor;border-radius:2px;padding:1px}
+  .statusbar .bat i{display:block;width:88%;height:100%;background:currentColor;border-radius:1px}
+  .statusbar .pct{font-size:11px;font-weight:600;margin-left:2px}
+  .punch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:14px;height:14px;background:#000;border-radius:50%;z-index:30}
+  .content{position:absolute;top:32px;left:0;right:0;bottom:24px;overflow:auto;scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .content.withtabs{bottom:82px}
+  .homebar{position:absolute;bottom:0;left:0;right:0;height:24px;display:flex;align-items:center;justify-content:center;z-index:10}
+  .homebar i{width:100px;height:4px;background:rgba(0,0,0,.4);border-radius:999px}
+
+  .pad{padding:14px 20px 24px}
+  /* 页头 */
+  .ph{display:flex;align-items:flex-start;justify-content:space-between;border-bottom:2px solid var(--ink);padding-bottom:12px}
+  .ph .t{font-size:24px;font-weight:700;letter-spacing:.02em}
+  .ph .s{font-size:10px;letter-spacing:.24em;color:var(--ink3);margin-top:7px}
+  .seal{width:34px;height:34px;background:var(--red);color:#fff;display:grid;place-items:center;
+    font-size:9px;line-height:1.15;text-align:center;letter-spacing:.04em}
+  .lnk{background:none;border:0;font-family:inherit;font-size:11.5px;color:var(--ink2);cursor:pointer;
+    letter-spacing:.12em;padding:4px 0;border-bottom:1px solid var(--ink3)}
+
+  /* 三列汇总 */
+  .sums{display:flex;border-bottom:1px solid var(--line);padding:16px 0}
+  .sums div{flex:1;padding-right:10px}
+  .sums div+div{border-left:1px solid var(--line);padding-left:14px}
+  .sums .k{font-size:9.5px;letter-spacing:.2em;color:var(--ink3)}
+  .sums .v{font-size:19px;font-weight:700;margin-top:6px;letter-spacing:-.01em}
+  .sums .v.r{color:var(--red)}
+
+  /* 表 */
+  .thead,.trow{display:flex;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+  .thead{font-size:9px;letter-spacing:.2em;color:var(--ink3);border-bottom:1px solid var(--ink)}
+  .trow{padding:12px 0}
+  .c1{width:46px;flex:none}
+  .c2{flex:1;min-width:0}
+  .c3{width:56px;flex:none;font-size:10px;color:var(--ink3);letter-spacing:.06em}
+  .c4{width:76px;flex:none;text-align:right}
+  .trow .c1{font-size:10px;color:var(--ink3)}
+  .trow .c2{font-size:14px;font-weight:600;letter-spacing:.01em;display:flex;align-items:center;
+            justify-content:space-between;gap:6px;min-width:0}
+  .trow .c2 span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .trow .c4{font-size:14px;font-weight:700}
+  .trow .c4.in{color:var(--red)}
+  .daysep{display:flex;justify-content:space-between;padding:14px 0 6px;font-size:9.5px;letter-spacing:.2em;color:var(--ink3)}
+  .mod{background:none;border:0;font-family:inherit;font-size:10px;color:var(--ink3);cursor:pointer;
+    letter-spacing:.1em;border-bottom:1px solid var(--line);padding:1px 0;margin-left:8px}
+  .mod:hover{color:var(--red);border-color:var(--red)}
+  .total{display:flex;justify-content:space-between;padding-top:14px;font-size:10px;letter-spacing:.16em;color:var(--ink2)}
+
+  /* 填表 */
+  .formrow{display:flex;align-items:center;border-bottom:1px solid var(--line);padding:13px 0}
+  .formrow .k{width:70px;flex:none;font-size:11px;letter-spacing:.14em;color:var(--ink3)}
+  .formrow .v{flex:1;text-align:right;font-size:14px;border:0;background:none;outline:none;
+    font-family:inherit;color:var(--ink);letter-spacing:.01em}
+  .formrow .v.ph2{color:var(--ink3)}
+  .amtblk{border-bottom:2px solid var(--ink);padding:10px 0 14px;margin-bottom:6px}
+  .amtblk .k{font-size:9.5px;letter-spacing:.24em;color:var(--ink3)}
+  .amtblk input{width:100%;border:0;background:none;outline:none;font-family:ui-monospace,"SF Mono",Menlo,monospace;
+    font-size:44px;font-weight:700;letter-spacing:-.02em;margin-top:10px;color:var(--ink)}
+  .toggle{display:flex;gap:0;border:1px solid var(--ink)}
+  .toggle button{flex:1;border:0;background:none;padding:9px;font-family:inherit;font-size:11.5px;
+    letter-spacing:.18em;color:var(--ink2);cursor:pointer}
+  .toggle button.on{background:var(--ink);color:var(--paper)}
+  .submit{width:100%;margin-top:22px;padding:16px;border:0;background:var(--ink);color:var(--paper);
+    font-family:inherit;font-size:13px;letter-spacing:.36em;cursor:pointer}
+
+  /* 分类 */
+  .cols{display:flex;gap:0;margin-top:6px}
+  .colL{width:150px;flex:none;border-right:1px solid var(--line);padding-right:14px}
+  .colR{flex:1;padding-left:14px}
+  .rw{position:relative;width:136px;height:136px}
+  .rw svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .rc{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .rc .a{font-size:13px;font-weight:700}
+  .rc .b{font-size:8.5px;letter-spacing:.18em;color:var(--ink3);margin-top:3px}
+  .caph{font-size:9.5px;letter-spacing:.22em;color:var(--ink3);padding-bottom:8px;border-bottom:1px solid var(--ink)}
+  .lgr{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line);font-size:11.5px}
+  .lgr i{width:6px;height:6px;flex:none}
+  .lgr .g{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .lgr .p{width:34px;text-align:right;font-size:10px;color:var(--ink3)}
+  .lgr .a{width:58px;text-align:right;font-weight:600;font-size:11px}
+
+  /* 管理表 */
+  .gthead{display:flex;align-items:center;padding:9px 0;font-size:9px;letter-spacing:.2em;
+    color:var(--paper);background:var(--ink);padding-left:8px;padding-right:8px;margin-top:16px}
+  .mrow{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid var(--line)}
+  .mrow .sw{width:10px;height:10px;flex:none;margin-right:10px}
+  .mrow .nm{flex:1;font-size:13.5px;font-weight:500}
+  .mrow .tg{font-size:8.5px;letter-spacing:.1em;color:var(--ink3);border:1px solid var(--line);padding:2px 4px;margin-right:8px}
+  .mrow .op{font-size:10px;letter-spacing:.1em;color:var(--ink3);cursor:pointer;background:none;border:0;font-family:inherit}
+  .addbar{margin-top:12px;width:100%;padding:11px;border:1px dashed var(--line);background:none;
+    font-family:inherit;font-size:11.5px;letter-spacing:.14em;color:var(--ink2);cursor:pointer}
+
+  /* 目标刻度尺 */
+  .goalblk{margin-top:18px;border-bottom:1px solid var(--line);padding-bottom:20px}
+  .goalblk .top{display:flex;justify-content:space-between;align-items:baseline}
+  .goalblk .nm{font-size:17px;font-weight:700;letter-spacing:.02em}
+  .goalblk .dd{font-size:9.5px;letter-spacing:.16em;color:var(--ink3);margin-top:6px}
+  .goalblk .pc{font-size:22px;font-weight:700}
+  .ruler{margin-top:18px;position:relative;height:26px}
+  .ruler .base{position:absolute;left:0;right:0;top:0;height:1px;background:var(--line)}
+  .ruler .fill{position:absolute;left:0;top:0;height:1px;background:var(--red)}
+  .ruler .tick{position:absolute;top:0;width:1px;height:5px;background:var(--line)}
+  .ruler .tick.b{height:8px;background:var(--ink3)}
+  .ruler .mk{position:absolute;top:-4px;width:2px;height:9px;background:var(--red)}
+  .rnum{display:flex;justify-content:space-between;font-size:8.5px;color:var(--ink3);letter-spacing:.1em;margin-top:5px}
+  .gnums{display:flex;justify-content:space-between;margin-top:12px;font-size:10.5px;color:var(--ink2);letter-spacing:.06em}
+
+  .tabs{position:absolute;left:0;right:0;bottom:24px;height:58px;display:flex;background:var(--paper);
+    border-top:1px solid var(--ink);z-index:15}
+  .tabs button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;color:var(--ink3);
+    cursor:pointer;letter-spacing:.24em;position:relative}
+  .tabs button.on{color:var(--ink);font-weight:700}
+  .tabs button.on:before{content:"";position:absolute;left:50%;transform:translateX(-50%);top:0;width:22px;height:2px;background:var(--red)}
+</style>
+</head>
+<body>
+
+<div class="head">
+  <div class="l"><div>
+    <div class="kicker" style="margin-bottom:10px">方 向 三</div>
+    <h1 class="serif">网格 · 账簿</h1>
+  </div></div>
+  <div class="meta">瑞士网格 × 民国书衣<br>表格化流水 · 数字等宽 · 只留一点朱红</div>
+</div>
+
+<div class="strip" id="strip"></div>
+
+<script>
+const CAT={饮食:'#B0844E',购物:'#3E6B8A',交通:'#5C7A5C',住宿:'#7A6A8A',其他:'#95958C'};
+const TX=[
+  {d:'12-02',ev:'午餐',c:'饮食',a:-3200},
+  {d:'12-02',ev:'瑞幸咖啡',c:'饮食',a:-1990},
+  {d:'12-02',ev:'地铁通勤',c:'交通',a:-600},
+  {d:'12-02',ev:'打印论文',c:'购物',a:-1250},
+  {d:'12-01',ev:'食堂晚餐',c:'饮食',a:-1500},
+  {d:'12-01',ev:'给妈妈买围巾',c:'购物',a:-12800},
+  {d:'12-01',ev:'宿舍电费',c:'住宿',a:-5000},
+  {d:'12-01',ev:'火车票 · 回家',c:'交通',a:-8600},
+  {d:'12-01',ev:'生活费',c:'其他',a:150000},
+];
+const MAIN=[{n:'购物',v:14050},{n:'交通',v:9200},{n:'饮食',v:6690},{n:'住宿',v:5000}];
+const SUB=[{n:'日常生活',v:26340,c:'#8B8F7E'},{n:'旅游',v:8600,c:'#3E6B8A'}];
+const yuan=c=>(Math.abs(c)/100).toFixed(2);
+const sign=c=>c<0?'−':'+';
+const money=c=>`${sign(c)}<span style="font-size:10px">¥</span>${yuan(c)}`;
+
+function donut(el,data){
+  const S=150,R=60,W=9,C=2*Math.PI*R;
+  const tot=data.reduce((s,d)=>s+d.v,0)||1;let acc=0,arcs='';
+  for(const d of data){
+    const len=C*d.v/tot;
+    arcs+=`<circle cx="${S/2}" cy="${S/2}" r="${R}" fill="none" stroke="${d.c||CAT[d.n]}" stroke-width="${W}"
+      stroke-dasharray="${Math.max(0,len-2)} ${C}" stroke-dashoffset="${-acc}"/>`;
+    acc+=len;
+  }
+  el.innerHTML=`<svg viewBox="0 0 ${S} ${S}">${arcs}</svg>
+    <div class="rc"><div><div class="a mono">¥349.40</div><div class="b">净 支 出</div></div></div>`;
+}
+
+const T={};
+
+T.flow=()=>`
+<div class="pad">
+  <div class="ph"><div><div class="t serif">流水</div><div class="s">2026 · 12</div></div>
+    <div class="seal">十<br>二<br>月</div></div>
+  <div class="sums">
+    <div><div class="k">净支出</div><div class="v mono">349.40</div></div>
+    <div><div class="k">剩余</div><div class="v mono">1,650.60</div></div>
+    <div><div class="k">笔数</div><div class="v mono">09</div></div>
+  </div>
+  <div class="thead"><div class="c1">日</div><div class="c2">事 件</div><div class="c3">类</div><div class="c4">金 额</div></div>
+  ${['12-02','12-01'].map((day,i)=>{
+    const rows=TX.filter(t=>t.d===day);
+    const spend=rows.filter(r=>r.a<0).reduce((s,r)=>s+r.a,0);
+    return `<div class="daysep"><span>${day.replace('-',' / ')}　${i===0?'今天':'周二'}</span>
+      <span class="mono">支出 ${yuan(spend)}</span></div>
+      ${rows.map(r=>`<div class="trow">
+        <div class="c1 mono">${r.d.split('-')[1]}</div>
+        <div class="c2"><span>${r.ev}</span><button class="mod">改</button></div>
+        <div class="c3">${r.c}</div>
+        <div class="c4 mono ${r.a>0?'in':''}">${money(r.a)}</div>
+      </div>`).join('')}`;
+  }).join('')}
+  <div class="total"><span>合 计</span><span class="mono">−349.40</span></div>
+  <button class="addbar" style="margin-top:16px">查 看 更 早</button>
+</div>`;
+
+T.entry=()=>`
+<div class="pad">
+  <div class="ph"><div><div class="t serif">改一笔</div><div class="s">2026 · 12 · 02　12:04</div></div>
+    <button class="lnk">取消</button></div>
+  <div class="toggle" style="margin-top:16px"><button class="on">支 出</button><button>收 入</button></div>
+  <div class="amtblk" style="margin-top:18px"><div class="k">金 额</div><input value="32.00"></div>
+  <div class="formrow"><div class="k">日期</div><div class="v">2026-12-02</div></div>
+  <div class="formrow"><div class="k">主类别</div><div class="v">饮食</div></div>
+  <div class="formrow"><div class="k">副类别</div><div class="v ph2">无</div></div>
+  <div class="formrow"><div class="k">支付方式</div><div class="v">微信</div></div>
+  <div class="formrow"><div class="k">事件</div><div class="v">午餐</div></div>
+  <div class="formrow"><div class="k">备注</div><div class="v ph2">和室友一起，AA</div></div>
+  <div class="formrow"><div class="k">付款对象</div><div class="v ph2">无</div></div>
+  <button class="submit">登 记</button>
+</div>`;
+
+T.cat=()=>`
+<div class="pad">
+  <div class="ph"><div><div class="t serif">分类</div><div class="s">2026 · 12</div></div>
+    <button class="lnk">管理</button></div>
+  <div class="toggle" style="margin-top:14px"><button class="on">支 出</button><button>收 入</button></div>
+  <div class="cols" style="margin-top:18px">
+    <div class="colL"><div class="caph">主 类 别</div><div class="rw" id="r1" style="margin-top:12px"></div></div>
+    <div class="colR"><div class="caph">占 比</div>
+      ${MAIN.map(m=>`<div class="lgr"><i style="background:${CAT[m.n]}"></i><span class="g">${m.n}</span>
+        <span class="p mono">${(m.v/34940*100).toFixed(1)}%</span><span class="a mono">${yuan(m.v)}</span></div>`).join('')}
+    </div>
+  </div>
+  <div class="cols" style="margin-top:24px">
+    <div class="colL"><div class="caph">副 类 别</div><div class="rw" id="r2" style="margin-top:12px"></div></div>
+    <div class="colR"><div class="caph">占 比</div>
+      ${SUB.map(m=>`<div class="lgr"><i style="background:${m.c}"></i><span class="g">${m.n}</span>
+        <span class="p mono">${(m.v/34940*100).toFixed(1)}%</span><span class="a mono">${yuan(m.v)}</span></div>`).join('')}
+    </div>
+  </div>
+</div>`;
+
+T.manage=()=>`
+<div class="pad">
+  <div class="ph"><div><div class="t serif">分类管理</div><div class="s">支 出 · 三 层</div></div>
+    <button class="lnk">完成</button></div>
+  <div class="gthead"><div style="width:20px"></div><div style="flex:1">项 目</div><div style="width:52px;text-align:right">操 作</div></div>
+  ${[['主类别',[['饮食','#B0844E'],['购物','#3E6B8A'],['交通','#5C7A5C'],['住宿','#7A6A8A']]],
+     ['副类别',[['日常生活','#8B8F7E'],['旅游','#3E6B8A'],['恋爱','#A8637A']]],
+     ['支付方式',[['微信','#4C7A5E'],['支付宝','#3E6B8A'],['现金','#8B8F7E'],['花呗','#A8637A']]]]
+   .map(([g,items],gi)=>`
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-top:${gi?'18px':'8px'};padding-bottom:6px">
+      <span style="font-size:10px;letter-spacing:.2em;color:var(--ink3)">${g}</span>
+      <span style="font-size:10px;letter-spacing:.1em;color:var(--red);cursor:pointer">＋ 新建</span></div>
+    ${items.map(([n,c],i)=>`<div class="mrow">
+      <i class="sw" style="background:${c}"></i>
+      <span class="nm">${n}</span>
+      ${gi<2&&i<4?'<span class="tg">内置</span>':''}
+      <button class="op">改</button>
+    </div>`).join('')}`).join('')}
+</div>`;
+
+T.goal=()=>`
+<div class="pad">
+  <div class="ph"><div><div class="t serif">目标</div><div class="s">三 个</div></div>
+    <button class="lnk">新建</button></div>
+  ${[['上海 Major','2027-11-30 · 还有 364 天',16,320,2000],
+     ['北京旅游','2027-06-30 · 还有 210 天',0,0,2500]]
+   .map(([nm,dd,pc,saved,target])=>`
+    <div class="goalblk">
+      <div class="top"><div><div class="nm serif">${nm}</div><div class="dd">${dd}</div></div>
+        <div class="pc mono">${pc}%</div></div>
+      <div class="ruler">
+        ${[0,1,2,3,4,5,6,7,8].map(i=>`<span class="tick ${i%4===0?'b':''}" style="left:${i*12.5}%"></span>`).join('')}
+        <span class="base"></span>
+        <span class="fill" style="width:${pc}%"></span>
+        <span class="mk" style="left:${pc}%"></span>
+      </div>
+      <div class="rnum mono"><span>0</span><span>500</span><span>1000</span><span>1500</span><span>2000</span></div>
+      <div class="gnums"><span>已攒 ${yuan(saved)}</span><span>目标 ${yuan(target)}</span></div>
+    </div>`).join('')}
+  <div class="goalblk" style="border-bottom:0">
+    <div class="top"><div><div class="nm serif">零钱罐</div><div class="dd">只存钱 · 未设金额与日期</div></div></div>
+    <div class="gnums"><span>已攒 0.00</span><span></span></div>
+  </div>
+</div>`;
+
+const FLOW=[['flow','流水'],['entry','记一笔 · 改一笔'],['cat','分类'],['manage','分类管理'],['goal','目标']];
+const LABEL=['','点「改」','同一表单',''];
+const withTabs=['flow','cat','goal'];
+
+/* 构建板面 */
+const strip=document.getElementById('strip');
+FLOW.forEach(([id,cap],i)=>{
+  const box=document.createElement('div');
+  box.className='slotbox';
+  box.innerHTML=`<div class="cap">${String(i+1).padStart(2,'0')}　${cap}</div>
+  <div class="phone"><div class="screen">
+    <div class="statusbar"><span>9:41</span><div class="ic">
+      <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+      <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+    <div class="punch"></div><div class="content"></div>
+    ${withTabs.includes(id)?`<nav class="tabs">
+      <button data-go="flow">流 水</button><button data-go="cat">分 类</button><button data-go="goal">目 标</button>
+    </nav>`:''}
+    <div class="homebar"><i></i></div>
+  </div></div>`;
+  strip.appendChild(box);
+  if(i<FLOW.length-1){
+    const c=document.createElement('div');
+    c.className='conn';
+    c.innerHTML=`<b>${LABEL[i]||''}</b>`;
+    strip.appendChild(c);
+  }
+});
+/* 连接线随流程自然排在手机之间 */
+const boxes=[...document.querySelectorAll('.slotbox')];
+
+function mount(phone,screen){
+  const box=phone.querySelector('.content');
+  box.className='content'+(withTabs.includes(screen)?' withtabs':'');
+  box.innerHTML=T[screen]();
+  box.scrollTop=0;
+  if(screen==='cat'){donut(box.querySelector('#r1'),MAIN);donut(box.querySelector('#r2'),SUB);}
+  phone.querySelectorAll('.tabs button').forEach(b=>b.classList.toggle('on',b.dataset.go===screen));
+}
+boxes.forEach((b,i)=>{
+  const p=b.querySelector('.phone');
+  mount(p,FLOW[i][0]);
+  p.querySelectorAll('.tabs button').forEach(x=>x.onclick=()=>mount(p,x.dataset.go));
+});
+</script>
+</body>
+</html>

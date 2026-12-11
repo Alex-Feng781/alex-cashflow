@@ -1,0 +1,41 @@
+name: alex_cashflow
+description: 本地优先的个人记账 App（Flutter / Android APK）
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: '>=3.4.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # 本地库：自带 SQLite 编译版，启用 FTS5，不依赖系统 SQLite
+  drift: ^2.18.0
+  sqlite3_flutter_libs: ^0.5.20
+  path_provider: ^2.1.2
+  path: ^1.9.0
+  # 账单文件：xlsx / zip
+  excel: ^4.0.6
+  archive: ^3.6.1
+  # GBK 解码（支付宝 CSV）阶段 2 再引入纯 Dart 方案；
+  # 原 charset_converter ^1.1.0 在 pub 上不存在，且平台通道插件不适合纯 Dart 层。
+  # 通用
+  crypto: ^3.0.3
+  intl: ^0.19.0
+  collection: ^1.18.0
+  fl_chart: ^0.68.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  # analysis_options.yaml 里 include: package:flutter_lints/flutter.yaml
+  flutter_lints: ^6.0.0
+  test: ^1.25.0
+  drift_dev: ^2.18.0
+  build_runner: ^2.4.11
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/covers/
+    - assets/seed/

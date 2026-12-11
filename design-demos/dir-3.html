@@ -1,0 +1,700 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Alex 现金流 · 方向三：先给结论，再给数</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #E8EAE4;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .n3 { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+/* ============================================================
+   方向三 · 先给结论，再给数（Bevel 机制 × 批改语义）
+   借：结论 → 数值 → 区间 的三层顺序；颜色只回答「好还是不好」
+   不借：三环、emoji、明亮渐变、卡片堆叠
+   语义色守住既定口径：红=超上限，蓝=低于下限，别处一律不用
+   ============================================================ */
+
+const d3 = {
+  c: {
+    page: '#F7F8F5',
+    card: '#FFFFFF',
+    ink: '#1B1D1A',
+    sub: '#6A706A',
+    faint: '#585F59',
+    line: '#E7E9E3',
+    brand: '#16A085',
+    brandInk: '#0B7A63',
+    red: '#CF4129',
+    blue: '#2F62C8',
+    bandOk: '#DDF0EA',
+    bandLow: '#DBE4F7',
+    bandOver: '#F9DFD9',
+  },
+};
+
+const D3_DATA = {
+  day: { label: '12月1日 · 周二', spent: 52.40, cap: 55, floor: 20, left: 2.60,
+    rows: [
+      { t: '11:42', name: '食堂 · 午饭', amt: 11.00, cat: '饮食', pay: '微信' },
+      { t: '13:05', name: '瑞幸 · 生椰拿铁', amt: 9.90, cat: '饮食', pay: '支付宝' },
+      { t: '14:20', name: '打印店 · 论文打印', amt: 6.50, cat: '购物', pay: '支付宝' },
+      { t: '16:30', name: '地铁 · 2 号线', amt: 4.00, cat: '交通', pay: '支付宝' },
+      { t: '17:50', name: '食堂 · 晚饭', amt: 10.00, cat: '饮食', pay: '微信' },
+      { t: '19:10', name: '蜜雪冰城 · 两杯', amt: 8.00, cat: '饮食', pay: '微信' },
+      { t: '21:30', name: '校园卡 · 洗衣', amt: 3.00, cat: '住宿', pay: '微信' },
+    ] },
+  main: [
+    { name: '饮食', amt: 38.90, color: '#16A085' },
+    { name: '购物', amt: 6.50, color: '#0E6B58' },
+    { name: '交通', amt: 4.00, color: '#7BC4B3' },
+    { name: '住宿', amt: 3.00, color: '#C3E2DA' },
+  ],
+  sub: [
+    { name: '日常生活', amt: 44.40, color: '#16A085' },
+    { name: '恋爱', amt: 8.00, color: '#7BC4B3' },
+    { name: '旅游', amt: 0, color: '#C3E2DA' },
+  ],
+  trend: [ { m: '7月', v: 1840 }, { m: '8月', v: 2210 }, { m: '9月', v: 1980 },
+    { m: '10月', v: 2350 }, { m: '11月', v: 2140 }, { m: '12月', v: 52.4 } ],
+  goals: [
+    { name: '2027 上海 Major', saved: 420, target: 2000, deadline: '2027-11-30',
+      days: 363, monthly: 153.84 },
+    { name: '北京旅游', saved: 0, target: 2500, deadline: '2027-06-30',
+      days: 210, monthly: 357.14 },
+    { name: '生活费结余', saved: 320, target: null, deadline: null, days: null, monthly: null },
+  ],
+};
+
+const y3 = n => n.toFixed(2);
+
+/* --- 机身 --- */
+const d3FrameStyles = {
+  wrapper: { display: 'inline-block', padding: 10, background: '#1F211E', borderRadius: 44,
+    boxShadow: '0 0 0 2px #33352F, 0 22px 54px rgba(30,40,30,0.22)', position: 'relative' },
+  screen: { position: 'relative', borderRadius: 36, overflow: 'hidden', background: d3.c.page },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 30, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', fontSize: 12,
+    fontWeight: 500, fontFamily: 'Roboto,-apple-system,sans-serif', zIndex: 20,
+    pointerEvents: 'none', color: '#2A2C28' },
+  punchHole: { position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)',
+    width: 12, height: 12, background: '#000', borderRadius: '50%', zIndex: 30 },
+  content: { position: 'absolute', top: 30, left: 0, right: 0, overflow: 'auto' },
+  navBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 22, display: 'flex',
+    alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+};
+
+function D3Frame({ children, tabBar = null }) {
+  return (
+    <div style={d3FrameStyles.wrapper}>
+      <div style={{ ...d3FrameStyles.screen, width: 360, height: 780 }}>
+        <div style={d3FrameStyles.statusBar}>
+          <span>9:41</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="#2A2C28">
+              <rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="4" y="4" width="2" height="6" rx="0.5"/>
+              <rect x="8" y="2" width="2" height="8" rx="0.5"/><rect x="12" y="0" width="2" height="10" rx="0.5"/>
+            </svg>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="none">
+              <path d="M7 9a1 1 0 100-2 1 1 0 000 2z" fill="#2A2C28"/>
+              <path d="M3 6a5 5 0 018 0" stroke="#2A2C28" strokeWidth="1.2"/>
+              <path d="M0.5 3.5a11 11 0 0113 0" stroke="#2A2C28" strokeWidth="1.2" opacity="0.6"/>
+            </svg>
+            <div style={{ width: 20, height: 9, border: '1.4px solid #2A2C28', borderRadius: 2,
+              padding: 1 }}><div style={{ width: '86%', height: '100%', background: '#2A2C28',
+              borderRadius: 1 }}/></div>
+          </div>
+        </div>
+        <div style={d3FrameStyles.punchHole} />
+        <div style={{ ...d3FrameStyles.content, bottom: tabBar ? 74 : 22 }}>{children}</div>
+        {tabBar && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 22, height: 52,
+            background: '#FFFFFF', borderTop: `1px solid ${d3.c.line}`, zIndex: 15,
+            display: 'flex', alignItems: 'center', justifyContent: 'space-around',
+            padding: '0 28px' }}>
+            {tabBar}
+          </div>
+        )}
+        <div style={d3FrameStyles.navBar}>
+          <div style={{ width: 96, height: 3.5, background: 'rgba(0,0,0,0.3)',
+            borderRadius: 999 }}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --- 页头 --- */
+function D3Header({ title, right }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+      marginBottom: 18 }}>
+      <span style={{ fontSize: 20, color: d3.c.ink, fontWeight: 600,
+        letterSpacing: '0.01em' }}>{title}</span>
+      {right}
+    </div>
+  );
+}
+
+function D3Round({ children, style }) {
+  return (
+    <span style={{ width: 30, height: 30, borderRadius: 15, background: '#fff',
+      border: `1px solid ${d3.c.line}`, display: 'inline-flex', alignItems: 'center',
+      justifyContent: 'center', fontSize: 14, color: d3.c.ink, ...style }}>{children}</span>
+  );
+}
+
+/* --- 区间带：这是本方向的签名物件 --- */
+function D3Band({ spent, floor, cap, w = 300, h = 62 }) {
+  const padL = 4, span = w - 8;
+  const xOf = v => padL + span * (v / cap);
+  const x = xOf(spent);
+  const xFloor = xOf(floor);
+  const over = spent > cap;
+  const under = spent < floor;
+  const dot = over ? d3.c.red : under ? d3.c.blue : d3.c.ink;
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
+      {/* 低于下限：淡蓝 */}
+      <rect x={padL} y={22} width={xFloor - padL} height={16} fill={d3.c.bandLow}/>
+      {/* 正常区间：淡青 */}
+      <rect x={xFloor} y={22} width={span - (xFloor - padL)} height={16} fill={d3.c.bandOk}/>
+      {/* 今天的位置 */}
+      <line x1={x} y1={14} x2={x} y2={46} stroke={dot} strokeWidth="2"/>
+      <circle cx={x} cy={30} r="5" fill="#fff" stroke={dot} strokeWidth="2.2"/>
+      {/* 上下限标签 */}
+      <text x={xFloor} y={58} fontSize="11.5" fill={d3.c.blue} textAnchor="middle"
+        className="n3">{floor}</text>
+      <text x={xOf(cap)} y={58} fontSize="11.5" fill={d3.c.sub} textAnchor="end"
+        className="n3">{cap}</text>
+      <text x={padL} y={58} fontSize="11.5" fill={d3.c.faint} className="n3">0</text>
+      <text x={padL} y={12} fontSize="11.5" fill={d3.c.faint}>下限</text>
+      <text x={xOf(cap)} y={12} fontSize="11.5" fill={d3.c.sub} textAnchor="end">上限</text>
+    </svg>
+  );
+}
+
+/* --- 饼图（环形，带引出读数） --- */
+function D3Pie({ slices, size = 118, stroke = 20 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const total = slices.reduce((a, b) => a + b.amt, 0) || 1;
+  let acc = 0;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: 'none' }}>
+      {slices.map((s, i) => {
+        const len = c * (s.amt / total);
+        const el = (
+          <circle key={i} cx={size/2} cy={size/2} r={r} fill="none" stroke={s.color}
+            strokeWidth={stroke}
+            strokeDasharray={`${Math.max(len - 2, 0)} ${c - Math.max(len - 2, 0)}`}
+            strokeDashoffset={-acc * c} transform={`rotate(-90 ${size/2} ${size/2})`}/>
+        );
+        acc += s.amt / total;
+        return el;
+      })}
+    </svg>
+  );
+}
+
+function D3Line({ data, w = 300, h = 96 }) {
+  const max = Math.max(...data.map(d => d.v)) * 1.12;
+  const px = i => 18 + i * ((w - 40) / (data.length - 1));
+  const py = v => h - 26 - (v / max) * (h - 44);
+  const d = data.map((it, i) => (i ? 'L' : 'M') + px(i) + ',' + py(it.v)).join(' ');
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
+      <line x1="0" y1={h - 26} x2={w} y2={h - 26} stroke={d3.c.line} strokeWidth="1"/>
+      <path d={d} fill="none" stroke={d3.c.brand} strokeWidth="2" strokeLinejoin="round"
+        strokeLinecap="round"/>
+      {data.map((it, i) => (
+        <circle key={i} cx={px(i)} cy={py(it.v)} r={i === data.length - 1 ? 3.6 : 2.4}
+          fill={i === data.length - 1 ? d3.c.brand : '#fff'} stroke={d3.c.brand}
+          strokeWidth="1.8"/>
+      ))}
+      {data.map((it, i) => (
+        <text key={i} x={px(i)} y={h - 8} fontSize="11.5"
+          fill={i === data.length - 1 ? d3.c.ink : d3.c.faint} textAnchor="middle">
+          {it.m}</text>
+      ))}
+    </svg>
+  );
+}
+
+/* ============ 屏 1 · 流水 ============ */
+function S3Flow() {
+  const d = D3_DATA.day;
+  const over = d.spent > d.cap;
+  return (
+    <div style={{ background: d3.c.page, minHeight: '100%', padding: '16px 20px 8px' }}>
+      <D3Header title="流水" right={
+        <div style={{ display: 'flex', gap: 8 }}>
+          <D3Round>⌕</D3Round>
+          <D3Round>▤</D3Round>
+        </div>
+      } />
+
+      {/* 结论 → 数值 → 区间 */}
+      <div style={{ background: d3.c.card, borderRadius: 24, padding: '13px 16px 10px',
+        border: `1px solid ${d3.c.line}` }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+          <span style={{ width: 7, height: 7, borderRadius: 4, background: d3.c.brand }} />
+          <span style={{ fontSize: 14, color: d3.c.sub }}>今天还在范围内</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 10 }}>
+          <span className="n3" style={{ fontSize: 22, color: d3.c.sub,
+            marginRight: 3 }}>¥</span>
+          <span className="n3" style={{ fontSize: 54, color: d3.c.ink, lineHeight: 1,
+            letterSpacing: '-0.03em', fontWeight: 600 }}>{y3(d.left)}</span>
+          <span style={{ fontSize: 14, color: d3.c.sub, marginLeft: 8 }}>还能花</span>
+        </div>
+        <div style={{ marginTop: 10 }}>
+          <D3Band spent={d.spent} floor={d.floor} cap={d.cap} w={292} h={60} />
+        </div>
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 4,
+          fontSize: 12, color: d3.c.sub }}>
+          <span>今天花了 <b className="n3" style={{ color: d3.c.ink,
+            fontWeight: 600 }}>{y3(d.spent)}</b></span>
+          <span className="n3">上限 55</span>
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        margin: '11px 0 2px' }}>
+        <span style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>{d.label}</span>
+        <span style={{ fontSize: 12, color: d3.c.faint }}>{d.rows.length} 笔</span>
+      </div>
+
+      {d.rows.map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '5.5px 0',
+          borderBottom: i === d.rows.length - 1 ? 'none' : `1px solid ${d3.c.line}` }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13.5, color: d3.c.ink, overflow: 'hidden',
+              textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
+            <div style={{ fontSize: 11, color: d3.c.faint, marginTop: 1 }}>
+              {r.t} · {r.cat} · {r.pay}
+            </div>
+          </div>
+          <span className="n3" style={{ fontSize: 13.5, color: d3.c.ink,
+            fontWeight: 600 }}>{y3(r.amt)}</span>
+        </div>
+      ))}
+
+      <div style={{ textAlign: 'center', padding: '7px 0 0', fontSize: 12,
+        color: d3.c.brandInk, fontWeight: 500 }}>查看更早的账目</div>
+    </div>
+  );
+}
+
+/* ============ 屏 2 · 分类 ============ */
+function S3Insights() {
+  const [dir, setDir] = React.useState('out');
+  const main = D3_DATA.main, sub = D3_DATA.sub;
+  const total = 52.40;
+  return (
+    <div style={{ background: d3.c.page, minHeight: '100%', padding: '16px 20px 8px' }}>
+      <D3Header title="分类" right={
+        <div style={{ display: 'flex', background: '#EDEFE9', borderRadius: 12, padding: 3 }}>
+          {[['out', '支出'], ['in', '收入']].map(([k, l]) => (
+            <span key={k} onClick={() => setDir(k)} style={{
+              fontSize: 12, padding: '5px 13px', borderRadius: 10, cursor: 'pointer',
+              background: dir === k ? '#fff' : 'transparent',
+              color: dir === k ? d3.c.ink : d3.c.sub,
+              fontWeight: dir === k ? 600 : 400,
+              boxShadow: dir === k ? '0 1px 3px rgba(0,0,0,0.07)' : 'none',
+            }}>{l}</span>
+          ))}
+        </div>
+      } />
+
+      {/* 结论 */}
+      <div style={{ background: d3.c.card, borderRadius: 22, padding: '13px 16px',
+        border: `1px solid ${d3.c.line}`, marginBottom: 10 }}>
+        <div style={{ fontSize: 12, color: d3.c.sub }}>12 月净支出</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 5 }}>
+          <span className="n3" style={{ fontSize: 34, color: d3.c.ink,
+            fontWeight: 600, letterSpacing: '-0.02em' }}>{total.toFixed(2)}</span>
+          <span style={{ fontSize: 12, color: d3.c.sub, marginLeft: 10 }}>
+            占月预算 2.6%
+          </span>
+        </div>
+      </div>
+
+      {/* 主类别 */}
+      <div style={{ background: d3.c.card, borderRadius: 22, padding: '13px 16px 8px',
+        border: `1px solid ${d3.c.line}`, marginBottom: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between',
+          alignItems: 'baseline' }}>
+          <span style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>主类别</span>
+          <span style={{ fontSize: 12, color: d3.c.faint }}>按全额算 · 不相加</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
+          <D3Pie slices={main} size={98} stroke={17} />
+          <div style={{ flex: 1 }}>
+            {main.map((s, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center',
+                marginBottom: 7 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color,
+                  marginRight: 8, flex: 'none' }} />
+                <span style={{ fontSize: 12, color: d3.c.ink, flex: 1 }}>{s.name}</span>
+                <span className="n3" style={{ fontSize: 12, color: d3.c.sub }}>
+                  {Math.round(s.amt / total * 100)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: d3.c.sub, margin: '6px 0 2px' }}>
+          吃饭占了七成半，其余是三笔小额。
+        </div>
+      </div>
+
+      {/* 副类别 */}
+      <div style={{ background: d3.c.card, borderRadius: 22, padding: '13px 16px 8px',
+        border: `1px solid ${d3.c.line}`, marginBottom: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between',
+          alignItems: 'baseline' }}>
+          <span style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>副类别</span>
+          <span style={{ fontSize: 12, color: d3.c.faint }}>这一层只有两笔</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginTop: 8 }}>
+          <D3Pie slices={sub} size={82} stroke={14} />
+          <div style={{ flex: 1 }}>
+            {sub.map((s, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center',
+                marginBottom: 7 }}>
+                <span style={{ width: 8, height: 8, borderRadius: 2, background: s.color,
+                  marginRight: 8, flex: 'none' }} />
+                <span style={{ fontSize: 12, color: d3.c.ink, flex: 1 }}>{s.name}</span>
+                <span className="n3" style={{ fontSize: 12, color: d3.c.sub }}>
+                  {Math.round(s.amt / total * 100)}%
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div style={{ fontSize: 12, color: d3.c.sub, margin: '6px 0 2px' }}>
+          恋爱只花了 8 元，两杯蜜雪。
+        </div>
+      </div>
+
+      <div style={{ background: d3.c.card, borderRadius: 22, padding: '13px 16px 6px',
+        border: `1px solid ${d3.c.line}` }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between',
+          alignItems: 'baseline', marginBottom: 2 }}>
+          <span style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>月度趋势</span>
+          <span style={{ fontSize: 12, color: d3.c.faint }}>净支出</span>
+        </div>
+        <D3Line data={D3_DATA.trend} w={296} h={86} />
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 3 · 目标 ============ */
+function S3Goals() {
+  return (
+    <div style={{ background: d3.c.page, minHeight: '100%', padding: '16px 20px 8px' }}>
+      <D3Header title="目标" right={
+        <span style={{ fontSize: 14, color: d3.c.brandInk, fontWeight: 600 }}>+ 新建</span>
+      } />
+
+      {D3_DATA.goals.map((g, i) => {
+        const pct = g.target ? Math.min(g.saved / g.target, 1) : null;
+        const arc = 2 * Math.PI * 26;
+        return (
+          <div key={i} style={{ background: d3.c.card, borderRadius: 24,
+            padding: '12px 15px', border: `1px solid ${d3.c.line}`, marginBottom: 9 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+              {pct !== null ? (
+                <svg width="64" height="64" viewBox="0 0 64 64" style={{ flex: 'none' }}>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke="#EDEFE9"
+                    strokeWidth="6"/>
+                  <circle cx="32" cy="32" r="26" fill="none" stroke={d3.c.brand}
+                    strokeWidth="6" strokeLinecap="round"
+                    strokeDasharray={`${arc * pct} ${arc}`}
+                    transform="rotate(-90 32 32)"/>
+                  <text x="32" y="36" fontSize="13" fill={d3.c.ink} textAnchor="middle"
+                    fontWeight="600" className="n3">{Math.round(pct * 100)}%</text>
+                </svg>
+              ) : (
+                <div style={{ width: 64, height: 64, borderRadius: 32, flex: 'none',
+                  background: '#F0F3EE', display: 'flex', alignItems: 'center',
+                  justifyContent: 'center', fontSize: 20 }}>◎</div>
+              )}
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <div style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>{g.name}</div>
+                <div style={{ display: 'flex', alignItems: 'baseline', marginTop: 4 }}>
+                  <span className="n3" style={{ fontSize: 22, color: d3.c.ink,
+                    fontWeight: 600, letterSpacing: '-0.02em' }}>{y3(g.saved)}</span>
+                  {g.target && (
+                    <span style={{ fontSize: 12, color: d3.c.sub, marginLeft: 5 }}>
+                      / {y3(g.target)}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+            <div style={{ marginTop: 10, fontSize: 12, color: d3.c.sub }}>
+              {g.target && g.deadline && (
+                <span>还有 {g.days} 天 · 每月攒 {y3(g.monthly)} 就够</span>
+              )}
+              {!g.target && <span>没有目标金额，也没有截止日 · 想攒多少攒多少</span>}
+            </div>
+            {pct !== null && (
+              <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                <div style={{ flex: 1, textAlign: 'center', padding: '9px 0',
+                  borderRadius: 14, background: '#F0F3EE', fontSize: 12,
+                  color: d3.c.ink, fontWeight: 500 }}>存入</div>
+                <div style={{ flex: 1, textAlign: 'center', padding: '9px 0',
+                  borderRadius: 14, background: '#F0F3EE', fontSize: 12,
+                  color: d3.c.sub }}>取出</div>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div style={{ height: 4 }} />
+    </div>
+  );
+}
+
+/* ============ 屏 4 · 记账 ============ */
+function S3Record() {
+  const [dir, setDir] = React.useState('out');
+  const fields = dir === 'out'
+    ? [['日期', '12月1日', ''], ['主类别', '饮食', ''], ['副类别', '日常生活', ''],
+       ['支付方式', '微信', ''], ['用途', '选填', 'r'], ['付款对象', '食堂', '']]
+    : [['日期', '12月1日', ''], ['主类别', '生活费', ''], ['副类别', '父母', ''],
+       ['收入来源', '微信', ''], ['转账人', '妈妈', 'r']];
+  return (
+    <div style={{ background: d3.c.page, minHeight: '100%', padding: '20px 20px 12px',
+      display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        marginBottom: 16 }}>
+        <span style={{ fontSize: 15, color: d3.c.brandInk, fontWeight: 500 }}>取消</span>
+        <span style={{ fontSize: 16, color: d3.c.ink, fontWeight: 600 }}>记一笔</span>
+        <span style={{ fontSize: 15, color: d3.c.faint }}> </span>
+      </div>
+
+      <div style={{ display: 'flex', background: '#EDEFE9', borderRadius: 12, padding: 3,
+        marginBottom: 16, alignSelf: 'center', width: 168 }}>
+        {[['out', '支出'], ['in', '收入']].map(([k, l]) => (
+          <span key={k} onClick={() => setDir(k)} style={{ flex: 1, textAlign: 'center',
+            fontSize: 12, padding: '6px 0', borderRadius: 10, cursor: 'pointer',
+            background: dir === k ? '#fff' : 'transparent',
+            color: dir === k ? d3.c.ink : d3.c.sub,
+            fontWeight: dir === k ? 600 : 400,
+            boxShadow: dir === k ? '0 1px 3px rgba(0,0,0,0.07)' : 'none' }}>{l}</span>
+        ))}
+      </div>
+
+      <div style={{ background: d3.c.card, borderRadius: 24, padding: '20px 18px',
+        border: `1px solid ${d3.c.line}`, textAlign: 'center', marginBottom: 16 }}>
+        <div style={{ fontSize: 12, color: d3.c.faint }}>金额</div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center',
+          marginTop: 6 }}>
+          <span className="n3" style={{ fontSize: 24, color: d3.c.sub,
+            marginRight: 4 }}>¥</span>
+          <span className="n3" style={{ fontSize: 50, color: d3.c.ink, lineHeight: 1,
+            fontWeight: 600, letterSpacing: '-0.03em' }}>0.00</span>
+          <span style={{ width: 2, height: 40, background: d3.c.brand, marginLeft: 4,
+            marginBottom: 3, borderRadius: 1 }} />
+        </div>
+      </div>
+
+      <div style={{ background: d3.c.card, borderRadius: 24, padding: '4px 18px',
+        border: `1px solid ${d3.c.line}` }}>
+        {fields.map(([k, v, accent], i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '13px 0',
+            borderBottom: i === fields.length - 1 ? 'none' : `1px solid ${d3.c.line}` }}>
+            <span style={{ fontSize: 14, color: d3.c.sub, width: 74, flex: 'none' }}>{k}</span>
+            <span style={{ fontSize: 14, color: accent === 'r' ? d3.c.faint : d3.c.ink,
+              flex: 1 }}>{v}</span>
+            <span style={{ fontSize: 12, color: d3.c.faint }}>›</span>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ flex: 1, minHeight: 14 }} />
+      <div style={{ background: d3.c.brandInk, color: '#fff', textAlign: 'center',
+        padding: '15px 0', borderRadius: 18, fontSize: 14, fontWeight: 600,
+        letterSpacing: '0.06em' }}>记下这一笔</div>
+    </div>
+  );
+}
+
+/* ============ 屏 5 · 搜索 ============ */
+function S3Search() {
+  const [dir, setDir] = React.useState('ALL');
+  const [main, setMain] = React.useState('ALL');
+  const [sub, setSub] = React.useState('ALL');
+  const [pay, setPay] = React.useState('ALL');
+
+  const Row = ({ label, items, val, set }) => (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ fontSize: 12, color: d3.c.faint, marginBottom: 8,
+        letterSpacing: '0.06em' }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 7 }}>
+        {items.map(it => {
+          const on = val === it;
+          return (
+            <span key={it} onClick={() => set(it)} style={{
+              fontSize: 12, padding: '5px 12px', borderRadius: 14, cursor: 'pointer',
+              background: on ? d3.c.brand : '#fff',
+              color: on ? '#fff' : d3.c.sub,
+              border: `1px solid ${on ? d3.c.brand : d3.c.line}`,
+            }}>{it}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ background: d3.c.page, minHeight: '100%', padding: '20px 20px 10px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 18 }}>
+        <span style={{ fontSize: 17, color: d3.c.ink }}>‹</span>
+        <div style={{ flex: 1, background: '#fff', borderRadius: 16, padding: '10px 14px',
+          border: `1px solid ${d3.c.line}`, fontSize: 12, color: d3.c.faint }}>
+          搜商户、商品、金额
+        </div>
+      </div>
+
+      <Row label="方向" items={['全部', '支出', '收入', '退款', '划转']}
+        val={dir} set={setDir} />
+      <Row label="主类别" items={['全部', '饮食', '购物', '交通', '住宿']}
+        val={main} set={setMain} />
+      <Row label="副类别" items={['全部', '旅游', '恋爱', '日常生活']}
+        val={sub} set={setSub} />
+      <Row label="支付方式" items={['全部', '微信', '支付宝']}
+        val={pay} set={setPay} />
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        margin: '4px 0 6px', paddingTop: 10, borderTop: `1px solid ${d3.c.line}` }}>
+        <span style={{ fontSize: 14, color: d3.c.ink, fontWeight: 600 }}>7 笔结果</span>
+        <span className="n3" style={{ fontSize: 12, color: d3.c.sub }}>合计 52.40</span>
+      </div>
+      {D3_DATA.day.rows.slice(0, 5).map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '11px 0',
+          borderBottom: `1px solid ${d3.c.line}` }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 14, color: d3.c.ink }}>{r.name}</div>
+            <div style={{ fontSize: 12, color: d3.c.faint, marginTop: 3 }}>
+              {r.t} · {r.cat}
+            </div>
+          </div>
+          <span className="n3" style={{ fontSize: 14, color: d3.c.ink,
+            fontWeight: 600 }}>{y3(r.amt)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============ 展示板：flow 构图 ============ */
+const D3_SCREENS = [
+  { id: 'flow', C: S3Flow }, { id: 'record', C: S3Record }, { id: 'insights', C: S3Insights },
+  { id: 'goals', C: S3Goals }, { id: 'search', C: S3Search },
+];
+
+function D3Tabs({ active, onPick }) {
+  return [['flow', '流水'], ['insights', '分类'], ['goals', '目标']].map(([id, label]) => {
+    const on = active === id;
+    return (
+      <span key={id} onClick={() => onPick(id)} style={{ cursor: 'pointer',
+        display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 3 }}>
+        <span style={{ width: 5, height: 5, borderRadius: 3,
+          background: on ? d3.c.brand : 'transparent' }} />
+        <span style={{ fontSize: 12, color: on ? d3.c.ink : d3.c.faint,
+          fontWeight: on ? 600 : 400 }}>{label}</span>
+      </span>
+    );
+  });
+}
+
+function D3Phone({ initial }) {
+  const [screen, setScreen] = React.useState(initial || 'flow');
+  const S = (D3_SCREENS.find(s => s.id === screen) || D3_SCREENS[0]).C;
+  const withTab = ['flow', 'insights', 'goals'].indexOf(screen) >= 0;
+  return (
+    <div>
+      <D3Frame tabBar={withTab ? <D3Tabs active={screen} onPick={setScreen} /> : null}>
+        <S />
+      </D3Frame>
+      <div style={{ display: 'flex', gap: 5, marginTop: 10, justifyContent: 'center' }}>
+        {D3_SCREENS.map(s => (
+          <span key={s.id} onClick={() => setScreen(s.id)} style={{
+            width: 6, height: 6, borderRadius: 3, cursor: 'pointer',
+            background: screen === s.id ? d3.c.brand : '#C9CEC6',
+          }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function D3Board() {
+  const steps = [
+    { left: 72, top: 300, init: 'flow', cap: '① 早上看一眼今天还剩多少' },
+    { left: 500, top: 246, init: 'record', cap: '② 吃完饭顺手记一笔' },
+    { left: 928, top: 300, init: 'insights', cap: '③ 月底看钱去了哪儿' },
+  ];
+  return (
+    <div style={{ width: 1440, height: 1790, background: '#E8EAE4', position: 'relative' }}>
+      <div style={{ position: 'absolute', left: 64, top: 56 }}>
+        <div style={{ fontSize: 12, letterSpacing: '0.26em', color: '#5F665F',
+          marginBottom: 16 }}>DIRECTION 03</div>
+        <div style={{ fontSize: 34, color: d3.c.ink, letterSpacing: '-0.01em',
+          marginBottom: 14, lineHeight: 1.15 }}>先给结论，再给数</div>
+        <div style={{ fontSize: 14, color: '#4F554F', lineHeight: 1.85, maxWidth: 420 }}>
+          借 Bevel 的「结论 → 数值 → 区间」三层顺序。日上限和下限是两条真实的线，钱在中间就正常。
+          红色只给超限，蓝色只给低于下限，别处一概不用。点小圆点切换界面。
+        </div>
+      </div>
+
+      {/* 上排：一条任务流 */}
+      {steps.map((s, i) => (
+        <div key={i} style={{ position: 'absolute', left: s.left, top: s.top,
+          transform: 'scale(0.86)', transformOrigin: 'top left' }}>
+          <D3Phone initial={s.init} />
+          <div style={{ fontSize: 12, color: '#5F665F', marginTop: 12,
+            textAlign: 'center', letterSpacing: '0.02em' }}>{s.cap}</div>
+        </div>
+      ))}
+
+      {/* 下排：两个次要界面 */}
+      <div style={{ position: 'absolute', left: 352, top: 1046, transform: 'scale(0.78)',
+        transformOrigin: 'top left' }}>
+        <D3Phone initial="goals" />
+        <div style={{ fontSize: 12, color: '#5A615A', marginTop: 12, textAlign: 'center' }}>
+          目标 · 三张卡三种形态
+        </div>
+      </div>
+      <div style={{ position: 'absolute', left: 792, top: 1046, transform: 'scale(0.78)',
+        transformOrigin: 'top left' }}>
+        <D3Phone initial="search" />
+        <div style={{ fontSize: 12, color: '#5A615A', marginTop: 12, textAlign: 'center' }}>
+          搜索 · 四行维度，每行单选
+        </div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<D3Board />);
+</script>
+</body>
+</html>

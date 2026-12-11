@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>方向一 · 白纸 — 记账 App</title>
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  :root{
+    --paper:#FCFCFA; --ink:#15181B; --ink2:#4E545A; --ink3:#6E7276;
+    --line:#E4E4DE; --line2:#EFEFEA; --green:#1F4B3F;
+  }
+  body{
+    background:var(--paper); color:var(--ink);
+    font-family:"Helvetica Neue","PingFang SC","Noto Sans SC",system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased; padding:56px 48px 80px;
+  }
+  .tabnum{font-variant-numeric:tabular-nums}
+
+  /* ---------- 展示板：主次构图 ---------- */
+  .board{display:grid;grid-template-columns:288px 1fr;gap:64px;align-items:start;max-width:1760px}
+  .lede{padding-top:8px;position:sticky;top:56px}
+  .lede .kicker{font-size:12px;letter-spacing:.22em;color:var(--ink3);margin-bottom:22px}
+  .lede h1{font-size:40px;font-weight:300;letter-spacing:-.02em;line-height:1.15}
+  .lede h1 b{font-weight:600}
+  .lede p{margin-top:18px;font-size:13.5px;line-height:1.85;color:var(--ink2)}
+  .lede .rule{height:1px;background:var(--line);margin:26px 0}
+  .lede dl{font-size:12.5px;line-height:1.9;color:var(--ink2)}
+  .lede dt{color:var(--ink3);letter-spacing:.08em;margin-top:12px;font-size:12px}
+  .stack{display:grid;grid-template-columns:auto 1fr;gap:56px;align-items:center}
+  .grid2{display:grid;grid-template-columns:repeat(2,auto);gap:40px 36px}
+  .slot{display:flex;flex-direction:column;gap:12px}
+  .slot .cap{font-size:12px;color:var(--ink3);letter-spacing:.06em;padding-left:12px}
+  .heroSlot{align-self:center}
+
+  /* ---------- Android 壳（按 assets/android_frame.jsx 常量 1:1 移植） ---------- */
+  .phone{width:432px;padding:10px;background:#1a1a1a;border-radius:44px;
+         box-shadow:0 0 0 2px #2a2a2a,0 20px 60px rgba(0,0,0,.3);position:relative}
+  .phone.hero{transform:scale(1.055);transform-origin:top center}
+  .screen{position:relative;width:412px;height:892px;border-radius:36px;overflow:hidden;background:var(--paper)}
+  .statusbar{position:absolute;top:0;left:0;right:0;height:32px;display:flex;align-items:center;
+             justify-content:space-between;padding:0 24px;font-size:14px;font-weight:500;z-index:20;pointer-events:none}
+  .statusbar .ic{display:flex;align-items:center;gap:6px}
+  .statusbar .bat{width:22px;height:10px;border:1.5px solid currentColor;border-radius:2px;padding:1px}
+  .statusbar .bat i{display:block;width:88%;height:100%;background:currentColor;border-radius:1px}
+  .statusbar .pct{font-size:11px;font-weight:600;margin-left:2px}
+  .punch{position:absolute;top:10px;left:50%;transform:translateX(-50%);width:14px;height:14px;
+         background:#000;border-radius:50%;z-index:30}
+  .content{position:absolute;top:32px;left:0;right:0;bottom:24px;overflow:auto;scrollbar-width:none}
+  .content::-webkit-scrollbar{display:none}
+  .content.withtabs{bottom:82px}
+  .homebar{position:absolute;bottom:0;left:0;right:0;height:24px;display:flex;align-items:center;
+           justify-content:center;z-index:10}
+  .homebar i{width:100px;height:4px;background:rgba(0,0,0,.4);border-radius:999px}
+
+  /* ---------- 通用页头 ---------- */
+  .pad{padding:14px 22px 26px}
+  .ph{display:flex;align-items:flex-end;justify-content:space-between;padding:6px 0 0}
+  .ph h1{font-size:22px;font-weight:400;letter-spacing:.01em}
+  .ph .sub{font-size:11px;color:var(--ink3);margin-top:5px;letter-spacing:.1em}
+  .ghost{background:none;border:0;color:var(--ink2);font-size:12.5px;cursor:pointer;
+         padding:6px 0 6px 12px;letter-spacing:.04em}
+  .ghost:hover{color:var(--ink)}
+  .ghost.on{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
+
+  /* ---------- 流水 ---------- */
+  .sum{padding:30px 0 6px}
+  .sum .lab{font-size:11px;letter-spacing:.16em;color:var(--ink3)}
+  .sum .num{font-size:42px;font-weight:300;letter-spacing:-.02em;margin-top:10px}
+  .sum .num span{font-size:22px;color:var(--ink2);font-weight:300;margin-right:2px}
+  .sum .meta{font-size:11.5px;color:var(--ink2);margin-top:9px;letter-spacing:.02em}
+  .day{position:relative;padding-left:15px;margin-top:26px}
+  .day:before{content:"";position:absolute;left:0;top:8px;bottom:10px;width:1px;background:var(--line)}
+  .day-h{display:flex;justify-content:space-between;font-size:10.5px;letter-spacing:.13em;color:var(--ink3);
+         padding-bottom:9px}
+  .row{display:flex;align-items:center;gap:12px;padding:13px 0;border-top:1px solid var(--line2)}
+  .row:first-of-type{border-top:0}
+  .row .ev{font-size:15px;letter-spacing:.01em}
+  .row .mt{font-size:11px;color:var(--ink3);margin-top:4px;letter-spacing:.03em}
+  .row .grow{flex:1;min-width:0}
+  .row .amt{font-size:15px;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .row .amt.pos{color:var(--green)}
+  .row .amt.mut{color:var(--ink3)}
+  .ebtn{width:26px;height:26px;border:0;background:none;cursor:pointer;display:grid;place-items:center;
+        opacity:.38;transition:opacity .15s;margin-left:4px}
+  .ebtn:hover{opacity:1}
+  .ebtn svg{width:13px;height:13px;stroke:var(--ink);fill:none;stroke-width:1.4}
+  .more{display:block;width:100%;margin-top:22px;padding:13px 0;background:none;border:0;
+        border-top:1px solid var(--line);color:var(--ink2);font-size:12px;letter-spacing:.06em;cursor:pointer;text-align:left}
+
+  /* ---------- 记账表单 ---------- */
+  .amtbox{padding:26px 0 20px;border-bottom:1px solid var(--ink)}
+  .amtbox .lbl{font-size:10.5px;letter-spacing:.16em;color:var(--ink3);margin-bottom:14px}
+  .amtrow{display:flex;align-items:baseline;gap:6px}
+  .amtrow .cur{font-size:24px;color:var(--ink2);font-weight:300}
+  .amtrow input{border:0;background:none;font:300 46px/1 "Helvetica Neue","PingFang SC",sans-serif;
+                color:var(--ink);width:100%;outline:none;letter-spacing:-.02em}
+  .fld{display:flex;align-items:center;justify-content:space-between;padding:15px 0;
+       border-bottom:1px solid var(--line2)}
+  .fld .k{font-size:12.5px;color:var(--ink2);letter-spacing:.04em;flex:0 0 76px}
+  .fld .v{flex:1;font-size:14px;text-align:right;border:0;background:none;outline:none;
+          font-family:inherit;color:var(--ink)}
+  .fld .v.empty{color:var(--ink3)}
+  .fld .v.small{font-size:12.5px;color:var(--ink3)}
+  .save{width:100%;margin-top:30px;padding:15px;border:0;border-radius:2px;background:var(--ink);
+        color:#fff;font-size:14.5px;letter-spacing:.14em;cursor:pointer;font-family:inherit}
+  .seg{display:flex;gap:0;border:1px solid var(--line)}
+  .seg button{border:0;background:none;padding:8px 14px;font-size:12px;color:var(--ink3);cursor:pointer;
+              font-family:inherit;letter-spacing:.06em}
+  .seg button.on{background:var(--ink);color:#fff}
+
+  /* ---------- 分类 ---------- */
+  .rings{display:flex;gap:8px;margin-top:22px}
+  .card0{flex:1;padding:2px 0}
+  .card0 .t{font-size:10.5px;letter-spacing:.14em;color:var(--ink3);margin-bottom:12px}
+  .ringwrap{position:relative;width:100%;aspect-ratio:1;max-width:168px;margin:0 auto}
+  .ringwrap svg{width:100%;height:100%;transform:rotate(-90deg)}
+  .ringc{position:absolute;inset:0;display:grid;place-items:center;text-align:center}
+  .ringc .a{font-size:15px;font-variant-numeric:tabular-nums}
+  .ringc .b{font-size:9.5px;color:var(--ink3);letter-spacing:.12em;margin-top:3px}
+  .leg{margin-top:24px}
+  .leg .li{display:flex;align-items:center;gap:9px;padding:10px 0;border-top:1px solid var(--line2);font-size:13px}
+  .leg .li .sq{width:7px;height:7px;border-radius:1px;flex:none}
+  .leg .li .g{flex:1}
+  .leg .li .pc{font-size:11px;color:var(--ink3);width:44px;text-align:right;font-variant-numeric:tabular-nums}
+  .leg .li .am{width:78px;text-align:right;font-size:13px;font-variant-numeric:tabular-nums}
+
+  /* ---------- 分类管理 ---------- */
+  .grp{margin-top:26px}
+  .grp .gt{font-size:10px;letter-spacing:.2em;color:var(--ink3);padding-bottom:9px;border-bottom:1px solid var(--ink)}
+  .it{display:flex;align-items:center;gap:11px;padding:13px 0;border-bottom:1px solid var(--line2)}
+  .it .sq{width:8px;height:8px;border-radius:1px;flex:none}
+  .it .nm{flex:1;font-size:14px}
+  .it .tag{font-size:9.5px;color:var(--ink3);letter-spacing:.1em;border:1px solid var(--line);padding:2px 5px}
+  .it .gr{color:var(--ink3);font-size:13px;letter-spacing:1px;opacity:.6}
+  .it .ed{font-size:11.5px;color:var(--ink2);background:none;border:0;cursor:pointer;font-family:inherit}
+  .addrow{margin-top:14px;font-size:12.5px;color:var(--ink2);background:none;border:0;cursor:pointer;font-family:inherit;letter-spacing:.04em}
+
+  /* ---------- 目标 ---------- */
+  .goal{padding:22px 0;border-bottom:1px solid var(--line2)}
+  .goal .top{display:flex;align-items:baseline;justify-content:space-between}
+  .goal .nm{font-size:16px}
+  .goal .dd{font-size:10.5px;color:var(--ink3);letter-spacing:.1em;margin-top:6px}
+  .goal .pc{font-size:28px;font-weight:300;font-variant-numeric:tabular-nums}
+  .bar{height:2px;background:var(--line);margin-top:14px;position:relative}
+  .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--ink)}
+  .goal .nums{display:flex;justify-content:space-between;margin-top:10px;font-size:11.5px;color:var(--ink3);
+              font-variant-numeric:tabular-nums}
+
+  /* ---------- 底部 tab ---------- */
+  .tabs{position:absolute;left:0;right:0;bottom:24px;height:58px;display:flex;background:var(--paper);
+        border-top:1px solid var(--line);z-index:15}
+  .tabs button{flex:1;border:0;background:none;font-family:inherit;font-size:12.5px;color:var(--ink3);
+               cursor:pointer;letter-spacing:.14em;position:relative}
+  .tabs button.on{color:var(--ink)}
+  .tabs button.on:after{content:"";position:absolute;left:50%;transform:translateX(-50%);bottom:14px;
+                        width:16px;height:1px;background:var(--ink)}
+
+  .empty{font-size:12px;color:var(--ink3);padding:26px 0;text-align:center;letter-spacing:.06em}
+</style>
+</head>
+<body>
+<div class="board">
+
+  <aside class="lede">
+    <div class="kicker">方向一</div>
+    <h1>白 纸<br><b>排印流</b></h1>
+    <p>整屏没有一处色块、没有一张卡片。层级只由字号、字重和一条 hairline 决定，像账本摊开在纸上。</p>
+    <div class="rule"></div>
+    <dl>
+      <dt>借的机制</dt><dd>留白即构图；信息只分三级字号</dd>
+      <dt>主角素材</dt><dd>42px 细字重的大数字</dd>
+      <dt>胆量</dt><dd>唯一的彩色是 4px 分类点</dd>
+      <dt>FORM</dt><dd>账本是一张纸，纸不需要装进盒子</dd>
+    </dl>
+  </aside>
+
+  <div class="stack">
+    <div class="slot heroSlot">
+      <div class="cap">流水 · 事件标题 + 行末编辑</div>
+      <div class="phone hero" data-screen="flow"><div class="screen">
+        <div class="statusbar"><span>9:41</span><div class="ic">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+          <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+        <div class="punch"></div>
+        <div class="content withtabs"></div>
+        <nav class="tabs"><button data-go="flow" class="on">流水</button><button data-go="cat">分类</button><button data-go="goal">目标</button></nav>
+        <div class="homebar"><i></i></div>
+      </div></div>
+    </div>
+
+    <div class="grid2">
+    <div class="slot">
+      <div class="cap">记账 · 事件 + 备注都可无</div>
+      <div class="phone" data-screen="entry"><div class="screen">
+        <div class="statusbar"><span>9:41</span><div class="ic">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+          <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+        <div class="punch"></div>
+        <div class="content"></div>
+        <div class="homebar"><i></i></div>
+      </div></div>
+    </div>
+
+    <div class="slot">
+      <div class="cap">分类 · 双环 + 右上角管理</div>
+      <div class="phone" data-screen="cat"><div class="screen">
+        <div class="statusbar"><span>9:41</span><div class="ic">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+          <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+        <div class="punch"></div>
+        <div class="content withtabs"></div>
+        <nav class="tabs"><button data-go="flow">流水</button><button data-go="cat" class="on">分类</button><button data-go="goal">目标</button></nav>
+        <div class="homebar"><i></i></div>
+      </div></div>
+    </div>
+
+    <div class="slot">
+      <div class="cap">分类管理 · 三层各自增删改</div>
+      <div class="phone" data-screen="manage"><div class="screen">
+        <div class="statusbar"><span>9:41</span><div class="ic">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+          <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+        <div class="punch"></div>
+        <div class="content"></div>
+        <div class="homebar"><i></i></div>
+      </div></div>
+    </div>
+
+    <div class="slot">
+      <div class="cap">目标 · 金额与日期都可空</div>
+      <div class="phone" data-screen="goal"><div class="screen">
+        <div class="statusbar"><span>9:41</span><div class="ic">
+          <svg width="14" height="10" viewBox="0 0 14 10" fill="currentColor"><rect y="6" width="2" height="4" rx=".5"/><rect x="4" y="4" width="2" height="6" rx=".5"/><rect x="8" y="2" width="2" height="8" rx=".5"/><rect x="12" width="2" height="10" rx=".5"/></svg>
+          <div class="bat"><i></i></div><span class="pct">88</span></div></div>
+        <div class="punch"></div>
+        <div class="content withtabs"></div>
+        <nav class="tabs"><button data-go="flow">流水</button><button data-go="cat">分类</button><button data-go="goal" class="on">目标</button></nav>
+        <div class="homebar"><i></i></div>
+      </div></div>
+    </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ---------- 数据（示例，账本 2026-12-01 零基） ---------- */
+const TX=[
+  {d:'12-02',ev:'午餐',m:'饮食 · 微信',a:-3200},
+  {d:'12-02',ev:'瑞幸咖啡',m:'饮食 · 微信',a:-1990},
+  {d:'12-02',ev:'地铁通勤',m:'交通 · 支付宝',a:-600},
+  {d:'12-02',ev:'打印论文',m:'购物 · 支付宝',a:-1250},
+  {d:'12-01',ev:'食堂晚餐',m:'饮食 · 微信',a:-1500},
+  {d:'12-01',ev:'给妈妈买围巾',m:'购物 · 微信',a:-12800},
+  {d:'12-01',ev:'宿舍电费',m:'住宿 · 支付宝',a:-5000},
+  {d:'12-01',ev:'火车票 · 回家',m:'交通 · 支付宝',a:-8600},
+  {d:'12-01',ev:'生活费',m:'生活费 · 父母',a:150000},
+];
+const MAIN=[{n:'购物',v:14050,c:'#3A3A38'},{n:'交通',v:9200,c:'#5F656B'},{n:'饮食',v:6690,c:'#9AA0A5'},{n:'住宿',v:5000,c:'#CFCFC8'}];
+const SUB=[{n:'日常生活',v:26340,c:'#3A3A38'},{n:'旅游',v:8600,c:'#9AA0A5'}];
+const yuan=c=>'¥'+(Math.abs(c)/100).toFixed(2);
+const sign=c=>c<0?'−':'+';
+
+/* ---------- 环形图 ---------- */
+function donut(el,data,center,sub){
+  const S=180,R=76,W=9,C=2*Math.PI*R;
+  const tot=data.reduce((s,d)=>s+d.v,0)||1;
+  let acc=0,arcs='';
+  for(const d of data){
+    const len=C*d.v/tot;
+    arcs+=`<circle cx="${S/2}" cy="${S/2}" r="${R}" fill="none" stroke="${d.c}" stroke-width="${W}"
+      stroke-dasharray="${Math.max(0,len-2.5)} ${C}" stroke-dashoffset="${-acc}"/>`;
+    acc+=len;
+  }
+  el.innerHTML=`<svg viewBox="0 0 ${S} ${S}">${arcs}</svg>
+    <div class="ringc"><div><div class="a">${center}</div><div class="b">${sub}</div></div></div>`;
+}
+
+/* ---------- 五屏模板 ---------- */
+const T={};
+
+T.flow=()=>`
+<div class="pad">
+  <div class="ph"><div><h1>流水</h1><div class="sub">2026 · 12</div></div>
+    <button class="ghost" onclick="this.classList.toggle('on')">编辑</button></div>
+  <div class="sum"><div class="lab">本月净支出</div>
+    <div class="num"><span>¥</span>349<span style="font-size:26px">.40</span></div>
+    <div class="meta">预算 ¥2000 · 剩 ¥1650.60 · 近 7 天</div></div>
+  ${['12-02','12-01'].map(day=>{
+    const rows=TX.filter(t=>t.d===day);
+    const sum=rows.filter(r=>r.a<0).reduce((s,r)=>s+r.a,0);
+    const label=day==='12-02'?'12 月 2 日 · 周三':'12 月 1 日 · 周二';
+    return `<div class="day"><div class="day-h"><span>${label}</span>
+      <span class="tabnum">${sign(sum)}${yuan(sum).slice(1)}</span></div>
+      ${rows.map(r=>`<div class="row">
+        <div class="grow"><div class="ev">${r.ev}</div><div class="mt">${r.m}</div></div>
+        <div class="amt tabnum ${r.a>0?'pos':''}">${sign(r.a)}${yuan(r.a).slice(1)}</div>
+        <button class="ebtn" title="编辑这笔"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16v4z"/><path d="M14 6l4 4"/></svg></button>
+      </div>`).join('')}</div>`;
+  }).join('')}
+  <button class="more">查看更早</button>
+</div>`;
+
+T.entry=()=>`
+<div class="pad">
+  <div class="ph"><div><h1>记一笔</h1><div class="sub">2026 · 12 · 02</div></div>
+    <div class="seg"><button class="on">支出</button><button>收入</button></div></div>
+  <div class="amtbox"><div class="lbl">金额</div>
+    <div class="amtrow"><span class="cur">¥</span><input value="32.00"></div></div>
+  <div style="margin-top:6px">
+    <div class="fld"><div class="k">日期</div><div class="v">2026 年 12 月 2 日</div></div>
+    <div class="fld"><div class="k">主类别</div><div class="v">饮食</div></div>
+    <div class="fld"><div class="k">副类别</div><div class="v empty">无</div></div>
+    <div class="fld"><div class="k">支付方式</div><div class="v">微信</div></div>
+    <div class="fld"><div class="k">事件</div><div class="v">午餐</div></div>
+    <div class="fld"><div class="k">备注</div><div class="v small">和室友一起，AA</div></div>
+    <div class="fld"><div class="k">付款对象</div><div class="v empty">无</div></div>
+  </div>
+  <button class="save">保 存</button>
+</div>`;
+
+T.cat=()=>`
+<div class="pad">
+  <div class="ph"><div><h1>分类</h1><div class="sub">2026 · 12</div></div>
+    <button class="ghost">管理</button></div>
+  <div class="sum" style="padding-top:22px"><div class="lab">本月净支出</div>
+    <div class="num" style="font-size:34px"><span>¥</span>349<span style="font-size:22px">.40</span></div></div>
+  <div class="rings">
+    <div class="card0"><div class="t">主类别</div><div class="ringwrap" id="r1"></div></div>
+    <div class="card0"><div class="t">副类别</div><div class="ringwrap" id="r2"></div></div>
+  </div>
+  <div class="leg">
+    ${MAIN.map(d=>`<div class="li"><i class="sq" style="background:${d.c}"></i><span class="g">${d.n}</span>
+      <span class="pc">${(d.v/34940*100).toFixed(1)}%</span><span class="am tabnum">${yuan(d.v)}</span></div>`).join('')}
+  </div>
+  <div class="leg" style="margin-top:26px;padding-top:14px;border-top:1px solid var(--line)">
+    <div style="font-size:10.5px;letter-spacing:.14em;color:var(--ink3);margin-bottom:4px">副类别</div>
+    ${SUB.map(d=>`<div class="li"><i class="sq" style="background:${d.c}"></i><span class="g">${d.n}</span>
+      <span class="pc">${(d.v/34940*100).toFixed(1)}%</span><span class="am tabnum">${yuan(d.v)}</span></div>`).join('')}
+  </div>
+</div>`;
+
+T.manage=()=>`
+<div class="pad">
+  <div class="ph"><div><h1>分类管理</h1><div class="sub">支出 / 收入 · 三层各自独立</div></div>
+    <button class="ghost">完成</button></div>
+  <div class="seg" style="margin-top:18px;display:inline-flex"><button class="on">支出</button><button>收入</button></div>
+  <div class="grp"><div class="gt">主类别</div>
+    ${[['饮食','#B0844E'],['购物','#3E6B8A'],['交通','#5C7A5C'],['住宿','#7A6A8A']].map(([n,c])=>`
+      <div class="it"><i class="sq" style="background:${c}"></i><span class="nm">${n}</span>
+        <span class="tag">内置</span><button class="ed">改</button><span class="gr">⠿</span></div>`).join('')}
+    <button class="addrow">+ 新建主类别</button></div>
+  <div class="grp"><div class="gt">副类别</div>
+    ${[['日常生活','#8A8F7C'],['旅游','#3E6B8A'],['恋爱','#A8637A']].map(([n,c])=>`
+      <div class="it"><i class="sq" style="background:${c}"></i><span class="nm">${n}</span>
+        <span class="tag">内置</span><button class="ed">改</button><span class="gr">⠿</span></div>`).join('')}
+    <button class="addrow">+ 新建副类别</button></div>
+  <div class="grp"><div class="gt">支付方式</div>
+    ${[['微信','#4C7A5E'],['支付宝','#3E6B8A'],['现金','#8A8F7C'],['花呗','#A8637A']].map(([n,c])=>`
+      <div class="it"><i class="sq" style="background:${c}"></i><span class="nm">${n}</span>
+        <button class="ed">改</button><span class="gr">⠿</span></div>`).join('')}
+    <button class="addrow">+ 新建支付方式</button></div>
+</div>`;
+
+T.goal=()=>`
+<div class="pad">
+  <div class="ph"><div><h1>目标</h1><div class="sub">2 个在攒</div></div><button class="ghost">新建</button></div>
+  <div class="goal"><div class="top"><div><div class="nm">上海 Major</div>
+      <div class="dd">2027 年 11 月 30 日 · 还有 364 天</div></div>
+      <div class="pc">16<span style="font-size:14px">%</span></div></div>
+    <div class="bar"><i style="width:16%"></i></div>
+    <div class="nums"><span>已攒 ¥320.00</span><span>目标 ¥2000.00</span></div></div>
+  <div class="goal"><div class="top"><div><div class="nm">北京旅游</div>
+      <div class="dd">2027 年 6 月 30 日 · 还有 210 天</div></div>
+      <div class="pc">0<span style="font-size:14px">%</span></div></div>
+    <div class="bar"><i style="width:0"></i></div>
+    <div class="nums"><span>已攒 ¥0.00</span><span>目标 ¥2500.00</span></div></div>
+  <div class="goal" style="border-bottom:0"><div class="top"><div><div class="nm">零钱罐</div>
+      <div class="dd">只存钱 · 没设金额和日期</div></div>
+      <div class="pc" style="font-size:16px;color:var(--ink3)">—</div></div>
+    <div class="nums" style="margin-top:12px"><span>已攒 ¥0.00</span><span></span></div></div>
+</div>`;
+
+/* ---------- 挂载 ---------- */
+const withTabs=['flow','cat','goal'];
+function mount(phone,screen){
+  const box=phone.querySelector('.content');
+  box.className='content'+(withTabs.includes(screen)?' withtabs':'');
+  box.innerHTML=T[screen]();
+  box.scrollTop=0;
+  if(screen==='cat'){
+    donut(box.querySelector('#r1'),MAIN,'¥349.40','净支出');
+    donut(box.querySelector('#r2'),SUB,'¥349.40','净支出');
+  }
+  phone.querySelectorAll('.tabs button').forEach(b=>
+    b.classList.toggle('on',b.dataset.go===screen));
+}
+document.querySelectorAll('.phone').forEach(p=>{
+  const s=p.dataset.screen; mount(p,s);
+  p.querySelectorAll('.tabs button').forEach(b=>
+    b.onclick=()=>mount(p,b.dataset.go));
+});
+</script>
+</body>
+</html>

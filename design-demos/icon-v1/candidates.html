@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Alex 现金流 · App 图标候选</title>
+<style>
+  :root{
+    --navy:#12304A; --warm:#F3F3F0; --line:#E9E9E4;
+    --food:#C2703E; --shop:#3E6B8A; --tran:#5C7A5C; --lodge:#7A6A8A;
+    --ink:#141A20; --ink2:#4F5A66; --ink3:#626C77;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:#EDEDE9;font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif;
+       padding:56px 64px 80px;color:var(--ink)}
+  h1{font-size:30px;font-weight:800;letter-spacing:-.6px}
+  .sub{margin-top:8px;font-size:13.5px;color:var(--ink2);line-height:1.7}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:26px;margin-top:34px}
+  .card{background:#fff;border-radius:22px;padding:22px 22px 18px;
+        box-shadow:0 1px 2px rgba(20,26,32,.05),0 12px 30px rgba(20,26,32,.05)}
+  .tag{font-size:11px;letter-spacing:.14em;color:var(--ink3);text-transform:uppercase}
+  .name{margin-top:6px;font-size:17px;font-weight:800;letter-spacing:-.2px}
+  .desc{margin-top:6px;font-size:12.5px;color:var(--ink2);line-height:1.6;min-height:40px}
+  .big{margin-top:16px;width:100%;aspect-ratio:1;border-radius:26px;overflow:hidden;
+       box-shadow:0 6px 22px rgba(20,26,32,.10)}
+  .big svg{width:100%;height:100%;display:block}
+  .sizes{display:flex;align-items:flex-end;gap:16px;margin-top:16px;padding-top:14px;
+         border-top:1px solid var(--line)}
+  .sizes .s{display:flex;flex-direction:column;align-items:center;gap:6px}
+  .sizes .s span{font-size:10px;color:var(--ink3)}
+  .s96{width:96px;height:96px;border-radius:22px;overflow:hidden}
+  .s60{width:60px;height:60px;border-radius:14px;overflow:hidden}
+  .s40{width:40px;height:40px;border-radius:10px;overflow:hidden}
+  .s96 svg,.s60 svg,.s40 svg{width:100%;height:100%;display:block}
+  .note{margin-top:40px;font-size:12px;color:var(--ink3);line-height:1.8}
+</style>
+</head>
+<body>
+
+<h1>Alex 现金流 · 图标候选</h1>
+<p class="sub">三个方向，每个两种底色。深蓝底是「桌面上一眼认出」，暖灰底是「和 App 内界面同一张纸」。<br>
+每个候选都同时看 96 / 60 / 40px——桌面上真正被看到的尺寸只有这么点。</p>
+
+<div class="grid">
+
+  <!-- 1A 流水卡 · 深蓝 -->
+  <div class="card">
+    <div class="tag">方向一 · A</div>
+    <div class="name">流水卡 · 深底</div>
+    <div class="desc">把 App 的流水搬上桌面：一张白卡，四行「色块 + 数字」。最直白，也最像这个 App 自己。</div>
+    <div class="big" id="s1a"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s1a96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s1a60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s1a40"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <!-- 1B 流水卡 · 暖灰 -->
+  <div class="card">
+    <div class="tag">方向一 · B</div>
+    <div class="name">流水卡 · 暖灰</div>
+    <div class="desc">同一张卡放在暖灰纸上。和 App 界面完全同源，但卡片与底色对比弱，小尺寸容易糊。</div>
+    <div class="big" id="s1b"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s1b96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s1b60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s1b40"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <!-- 2A 流线 · 深蓝 -->
+  <div class="card">
+    <div class="tag">方向二 · A</div>
+    <div class="name">流线 · 深底</div>
+    <div class="desc">一条线从左边流进来，穿过四个分类节点，末端抬起来。进与出、涨与落都在这一根线上。</div>
+    <div class="big" id="s2a"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s2a96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s2a60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s2a40"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <!-- 2B 流线 · 暖灰 -->
+  <div class="card">
+    <div class="tag">方向二 · B</div>
+    <div class="name">流线 · 暖灰</div>
+    <div class="desc">深蓝线走在暖灰纸上，节点用 App 里那一套原色。安静，但和「趋势图」类图标容易撞。</div>
+    <div class="big" id="s2b"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s2b96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s2b60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s2b40"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <!-- 3A 月历格 · 深蓝 -->
+  <div class="card">
+    <div class="tag">方向三 · A</div>
+    <div class="name">月历格 · 深底</div>
+    <div class="desc">十二个格子是十二天，填掉的五个是记过账的那几天。记账这个动作本身。</div>
+    <div class="big" id="s3a"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s3a96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s3a60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s3a40"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <!-- 3B 月历格 · 暖灰 -->
+  <div class="card">
+    <div class="tag">方向三 · B</div>
+    <div class="name">月历格 · 暖灰</div>
+    <div class="desc">同一套格子在暖灰纸上，空格用更深的灰。最接近 App 里日历那页的气质。</div>
+    <div class="big" id="s3b"></div>
+    <div class="sizes">
+      <div class="s"><div class="s96" id="s3b96"></div><span>96</span></div>
+      <div class="s"><div class="s60" id="s3b60"></div><span>60</span></div>
+      <div class="s"><div class="s40" id="s3b40"></div><span>40</span></div>
+    </div>
+  </div>
+
+</div>
+
+<p class="note">图标主体都收在中间 66% 安全区内，Android 自适应图标裁成圆形也不会切到内容。</p>
+
+<script>
+const C={navy:'#12304A',warm:'#F3F3F0',line:'#E9E9E4',
+         food:'#C2703E',shop:'#3E6B8A',tran:'#5C7A5C',lodge:'#7A6A8A',
+         foodL:'#E08A55',shopL:'#6A9BC4',tranL:'#86A786',lodgeL:'#A695B8'};
+
+/* 方向一：流水卡。card 4 行「色块 + 灰条」 */
+function flowCard(bg, cardFill, barFill, colors, shadow){
+  const rows=[];
+  for(let i=0;i<4;i++){
+    const y=300+i*112;
+    rows.push(`<rect x="304" y="${y}" width="80" height="80" rx="26" fill="${colors[i]}"/>`);
+    rows.push(`<rect x="412" y="${y+32}" width="${[168,132,190,150][i]}" height="16" rx="8" fill="${barFill}"/>`);
+  }
+  return `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1024" height="1024" fill="${bg}"/>
+    ${shadow?`<defs><filter id="cs" x="-30%" y="-30%" width="160%" height="160%">
+      <feDropShadow dx="0" dy="26" stdDeviation="34" flood-color="#0B1A28" flood-opacity=".22"/>
+    </filter></defs>`:''}
+    <rect x="240" y="240" width="544" height="544" rx="132" fill="${cardFill}" ${shadow?'filter="url(#cs)"':''}/>
+    ${rows.join('')}
+  </svg>`;
+}
+
+/* 方向二：流线。一条折线串四个节点 */
+function flowLine(bg, lineColor, nodeColors, nodeFill){
+  const pts=[[250,690],[420,610],[600,655],[790,400]];
+  const d=`M ${pts[0][0]} ${pts[0][1]} L ${pts[1][0]} ${pts[1][1]} L ${pts[2][0]} ${pts[2][1]} L ${pts[3][0]} ${pts[3][1]}`;
+  const nodes=pts.map(([x,y],i)=>
+    `<rect x="${x-58}" y="${y-58}" width="116" height="116" rx="38"
+       fill="${nodeFill==='none'?nodeColors[i]:nodeFill}"
+       ${nodeFill==='none'?`stroke="${nodeColors[i]}" stroke-width="44"`:'stroke="#fff" stroke-width="16"'}/>`).join('');
+  return `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1024" height="1024" fill="${bg}"/>
+    <path d="${d}" fill="none" stroke="${lineColor}" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+    ${nodes}
+  </svg>`;
+}
+
+/* 方向三：月历格。4×3 圆角方块，五个填色 */
+function monthGrid(bg, emptyFill, colors){
+  const n=130,gap=48,cols=4,rows=3;
+  const w=cols*n+(cols-1)*gap, h=rows*n+(rows-1)*gap;
+  const x0=(1024-w)/2, y0=(1024-h)/2;
+  const lit={'0,0':colors[0],'1,1':colors[1],'2,0':colors[2],'3,2':colors[3],'2,2':'#FFFFFF'};
+  let r='';
+  for(let y=0;y<rows;y++)for(let x=0;x<cols;x++){
+    const f=lit[`${x},${y}`]||emptyFill;
+    r+=`<rect x="${x0+x*(n+gap)}" y="${y0+y*(n+gap)}" width="${n}" height="${n}" rx="42" fill="${f}"/>`;
+  }
+  return `<svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg">
+    <rect width="1024" height="1024" fill="${bg}"/>${r}</svg>`;
+}
+
+const defs={
+  s1a: flowCard(C.navy,'#FFFFFF','#E4E4DE',[C.food,C.shop,C.tran,C.lodge],true),
+  s1b: flowCard(C.warm,'#FFFFFF','#E9E9E4',[C.food,C.shop,C.tran,C.lodge],true),
+  s2a: flowLine(C.navy,'#FFFFFF',[C.foodL,C.shopL,C.tranL,C.lodgeL],'none'),
+  s2b: flowLine(C.warm,C.navy,[C.food,C.shop,C.tran,C.lodge],'none'),
+  s3a: monthGrid(C.navy,'rgba(255,255,255,.14)',[C.foodL,C.shopL,C.tranL,C.lodgeL]),
+  s3b: monthGrid(C.warm,'#DEDED7',[C.food,C.shop,C.tran,C.lodge]),
+};
+
+for(const [k,v] of Object.entries(defs)){
+  document.getElementById(k).innerHTML=v;
+  document.getElementById(k+'96').innerHTML=v;
+  document.getElementById(k+'60').innerHTML=v;
+  document.getElementById(k+'40').innerHTML=v;
+}
+</script>
+</body>
+</html>

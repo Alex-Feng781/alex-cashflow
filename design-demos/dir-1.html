@@ -1,0 +1,598 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Alex 现金流 · 方向一：一屏一个数</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    background: #F2F2ED;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Source Han Sans SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+/* ============================================================
+   方向一 · 一屏一个数（原研哉式）
+   借：一事一屏、主数占屏高 22–26%、周围 40% 面积留空
+   不借：无印的米白纸感、驼色、明朝体 → 屏幕白 + 一个墨绿
+   骨架：日期 → 巨数 → 注脚 → 细线 → 当日账目（小字）
+   ============================================================ */
+
+const d1 = {
+  c: {
+    bg: '#FFFFFF',
+    ink: '#161613',
+    sub: '#5E5E57',
+    faint: '#74746C',
+    line: '#E9E9E3',
+    accent: '#2C4237',
+    ringTrack: '#F1F1EB',
+  },
+  font: "'PingFang SC','Noto Sans SC','Source Han Sans SC','Microsoft YaHei',-apple-system,sans-serif",
+  num: { fontVariantNumeric: 'tabular-nums' },
+};
+
+/* --- 机身：AndroidFrame（Pixel 8 规格，内联） --- */
+const alexAndroidStyles = {
+  wrapper: { display: 'inline-block', padding: 10, background: '#1a1a1a', borderRadius: 44,
+    boxShadow: '0 0 0 2px #2a2a2a, 0 20px 60px rgba(0,0,0,0.18)', position: 'relative' },
+  screen: { position: 'relative', borderRadius: 36, overflow: 'hidden', background: '#fff' },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 30, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', fontSize: 12,
+    fontWeight: 500, fontFamily: 'Roboto,-apple-system,sans-serif', zIndex: 20, pointerEvents: 'none' },
+  punchHole: { position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)',
+    width: 12, height: 12, background: '#000', borderRadius: '50%', zIndex: 30 },
+  statusIcons: { display: 'flex', alignItems: 'center', gap: 5 },
+  content: { position: 'absolute', top: 30, left: 0, right: 0, bottom: 22, overflow: 'auto' },
+  navBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 22, display: 'flex',
+    alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+};
+
+function AlexFrame({ children, width = 360, height = 780, dark = false, tabBar = null }) {
+  const textColor = dark ? '#fff' : '#1a1a1a';
+  const contentBottom = tabBar ? 74 : 22;
+  return (
+    <div style={alexAndroidStyles.wrapper}>
+      <div style={{ ...alexAndroidStyles.screen, width, height, background: dark ? '#000' : '#fff' }}>
+        <div style={{ ...alexAndroidStyles.statusBar, color: textColor }}>
+          <span>9:41</span>
+          <div style={alexAndroidStyles.statusIcons}>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="currentColor">
+              <rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="4" y="4" width="2" height="6" rx="0.5"/>
+              <rect x="8" y="2" width="2" height="8" rx="0.5"/><rect x="12" y="0" width="2" height="10" rx="0.5"/>
+            </svg>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="none">
+              <path d="M7 9a1 1 0 100-2 1 1 0 000 2z" fill="currentColor"/>
+              <path d="M3 6a5 5 0 018 0" stroke="currentColor" strokeWidth="1.2"/>
+              <path d="M0.5 3.5a11 11 0 0113 0" stroke="currentColor" strokeWidth="1.2" opacity="0.6"/>
+            </svg>
+            <div style={{ width: 20, height: 9, border: '1.4px solid currentColor', borderRadius: 2,
+              padding: 1 }}><div style={{ width: '86%', height: '100%', background: 'currentColor',
+              borderRadius: 1 }}/></div>
+          </div>
+        </div>
+        <div style={alexAndroidStyles.punchHole} />
+        <div style={{ ...alexAndroidStyles.content, bottom: contentBottom }}>{children}</div>
+        {tabBar && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 22, height: 52,
+            background: '#fff', borderTop: `1px solid ${d1.c.line}`, zIndex: 15,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 52 }}>
+            {tabBar}
+          </div>
+        )}
+        <div style={alexAndroidStyles.navBar}>
+          <div style={{ width: 96, height: 3.5, background: 'rgba(0,0,0,0.35)', borderRadius: 999 }}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* 极简 tab：三个字，一条短线标记选中 */
+function D1Tabs({ active, onPick }) {
+  return ['flow', 'insights', 'goals'].map((id, i) => {
+    const on = active === id;
+    return (
+      <span key={id} onClick={() => onPick(id)} style={{
+        fontSize: 12, letterSpacing: '0.12em', cursor: 'pointer', paddingBottom: 6,
+        color: on ? d1.c.ink : d1.c.faint,
+        borderBottom: `1.4px solid ${on ? d1.c.accent : 'transparent'}`,
+      }}>{['流水', '分类', '目标'][i]}</span>
+    );
+  });
+}
+
+/* --- 示例数据（原型用，非真实账本） --- */
+const D1_DATA = {
+  day: { label: '12月1日 · 周二', spent: 52.40, cap: 55, left: 2.60,
+    rows: [
+      { t: '11:42', name: '食堂 · 午饭', amt: 11.00, cat: '饮食' },
+      { t: '13:05', name: '瑞幸 · 生椰拿铁', amt: 9.90, cat: '饮食' },
+      { t: '14:20', name: '打印店 · 论文打印', amt: 6.50, cat: '购物' },
+      { t: '16:30', name: '地铁 · 2 号线', amt: 4.00, cat: '交通' },
+      { t: '17:50', name: '食堂 · 晚饭', amt: 10.00, cat: '饮食' },
+      { t: '19:10', name: '蜜雪冰城 · 两杯', amt: 8.00, cat: '饮食' },
+      { t: '21:30', name: '校园卡 · 洗衣', amt: 3.00, cat: '住宿' },
+    ] },
+  main: [
+    { name: '饮食', amt: 38.90, color: '#2C4237' },
+    { name: '购物', amt: 6.50, color: '#4E6656' },
+    { name: '交通', amt: 4.00, color: '#7A8F7F' },
+    { name: '住宿', amt: 3.00, color: '#A6B5A8' },
+  ],
+  sub: [
+    { name: '日常生活', amt: 44.40, color: '#4A3F35' },
+    { name: '恋爱', amt: 8.00, color: '#9C8C7A' },
+    { name: '旅游', amt: 0, color: '#D8CFC3' },
+  ],
+  trend: [ { m: '7月', v: 1840 }, { m: '8月', v: 2210 }, { m: '9月', v: 1980 },
+    { m: '10月', v: 2350 }, { m: '11月', v: 2140 }, { m: '12月', v: 52.40 } ],
+  goals: [
+    { name: '2027 上海 Major', saved: 420, target: 2000, deadline: '2027-11-30',
+      days: 363, monthly: 153.84 },
+    { name: '北京旅游', saved: 0, target: 2500, deadline: '2027-06-30',
+      days: 210, monthly: 357.14 },
+    { name: '生活费结余', saved: 320, target: null, deadline: null, days: null, monthly: null },
+  ],
+};
+
+const yuan = n => n.toFixed(2);
+
+/* --- 细环 --- */
+function D1Ring({ slices, size = 108, stroke = 5 }) {
+  const r = (size - stroke) / 2;
+  const c = 2 * Math.PI * r;
+  const total = slices.reduce((a, b) => a + b.amt, 0) || 1;
+  let acc = 0;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: 'none' }}>
+      <circle cx={size/2} cy={size/2} r={r} fill="none" stroke={d1.c.ringTrack} strokeWidth={stroke}/>
+      {slices.map((s, i) => {
+        const pct = s.amt / total;
+        const len = c * pct;
+        const el = (
+          <circle key={i} cx={size/2} cy={size/2} r={r} fill="none" stroke={s.color}
+            strokeWidth={stroke} strokeLinecap="butt"
+            strokeDasharray={`${Math.max(len - 1.2, 0)} ${c - Math.max(len - 1.2, 0)}`}
+            strokeDashoffset={-acc * c}
+            transform={`rotate(-90 ${size/2} ${size/2})`}/>
+        );
+        acc += pct;
+        return el;
+      })}
+    </svg>
+  );
+}
+
+/* --- 折线 --- */
+function D1Line({ data, w = 292, h = 104 }) {
+  const max = Math.max(...data.map(d => d.v)) * 1.15;
+  const min = 0;
+  const pts = data.map((d, i) => {
+    const x = (i / (data.length - 1)) * (w - 34) + 17;
+    const y = h - 22 - ((d.v - min) / (max - min)) * (h - 30);
+    return [x, y];
+  });
+  const path = pts.map((p, i) => (i === 0 ? 'M' : 'L') + p[0] + ',' + p[1]).join(' ');
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
+      <line x1="0" y1={h - 22} x2={w} y2={h - 22} stroke={d1.c.line} strokeWidth="1"/>
+      <path d={path} fill="none" stroke={d1.c.accent} strokeWidth="1.6" strokeLinejoin="round"
+        strokeLinecap="round"/>
+      {pts.map((p, i) => (
+        <circle key={i} cx={p[0]} cy={p[1]} r={i === data.length - 1 ? 3 : 2}
+          fill={i === data.length - 1 ? d1.c.accent : d1.c.bg} stroke={d1.c.accent}
+          strokeWidth="1.4"/>
+      ))}
+      {data.map((d, i) => (
+        <text key={i} x={pts[i][0]} y={h - 4} textAnchor="middle" fontSize="11"
+          fill={d1.c.sub}>{d.m}</text>
+      ))}
+    </svg>
+  );
+}
+
+/* --- 页眉（方向一统一） --- */
+function D1Title({ children, right }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+      marginBottom: 22 }}>
+      <span style={{ fontSize: 19, color: d1.c.ink, letterSpacing: '0.02em' }}>{children}</span>
+      {right}
+    </div>
+  );
+}
+
+/* ============ 屏 1 · 流水 ============ */
+function S1Flow() {
+  const d = D1_DATA.day;
+  return (
+    <div style={{ background: d1.c.bg, minHeight: '100%', padding: '24px 26px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <span style={{ fontSize: 12, letterSpacing: '0.16em', color: d1.c.sub }}>
+          {d.label}
+        </span>
+        <span style={{ fontSize: 12, letterSpacing: '0.1em', color: d1.c.faint }}>流水</span>
+      </div>
+      <div style={{ height: 1, background: d1.c.line, margin: '13px 0 0' }} />
+
+      <div style={{ height: 16 }} />
+
+      <div style={{ fontSize: 12, color: d1.c.sub, letterSpacing: '0.06em', marginBottom: 8 }}>
+        今天还剩
+      </div>
+      <div style={{ display: 'flex', alignItems: 'baseline' }}>
+        <span className="num" style={{ fontSize: 26, color: d1.c.accent,
+          marginRight: 4, fontWeight: 400 }}>¥</span>
+        <span className="num" style={{ fontSize: 92, lineHeight: 0.86, color: d1.c.ink,
+          letterSpacing: '-0.05em', fontWeight: 400 }}>{yuan(d.left)}</span>
+      </div>
+      <div style={{ fontSize: 12, color: d1.c.faint, marginTop: 14, letterSpacing: '0.04em' }}>
+        花了 ¥{yuan(d.spent)} · 上限 ¥{d.cap}
+      </div>
+
+      <div style={{ height: 22 }} />
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        marginBottom: 12 }}>
+        <span style={{ fontSize: 12, letterSpacing: '0.16em', color: d1.c.sub }}>今天</span>
+        <span style={{ fontSize: 12, color: d1.c.faint }}>{d.rows.length} 笔</span>
+      </div>
+      <div style={{ height: 1, background: d1.c.line, marginBottom: 4 }} />
+      {d.rows.map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '8px 0',
+          borderBottom: i === d.rows.length - 1 ? 'none' : `1px solid ${d1.c.line}` }}>
+          <span className="num" style={{ fontSize: 12, color: d1.c.faint, width: 38,
+            flex: 'none' }}>{r.t}</span>
+          <span style={{ fontSize: 14, color: d1.c.ink, flex: 1,
+            overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+          <span className="num" style={{ fontSize: 14, color: d1.c.ink, letterSpacing: '0.01em' }}>
+            {yuan(r.amt)}
+          </span>
+        </div>
+      ))}
+      <div style={{ textAlign: 'center', marginTop: 12, fontSize: 12,
+        color: d1.c.sub, letterSpacing: '0.12em' }}>查看更早 ↓</div>
+    </div>
+  );
+}
+
+/* ============ 屏 2 · 分类 ============ */
+function S1Insights() {
+  const [dir, setDir] = React.useState('out');
+  const total = D1_DATA.main.reduce((a, b) => a + b.amt, 0);
+  const subTotal = D1_DATA.sub.reduce((a, b) => a + b.amt, 0);
+  const rows = dir === 'out' ? D1_DATA.main : D1_DATA.sub;
+  const sum = dir === 'out' ? total : subTotal;
+  return (
+    <div style={{ background: d1.c.bg, minHeight: '100%', padding: '26px 26px 30px' }}>
+      <D1Title>分类</D1Title>
+
+      <div style={{ display: 'flex', gap: 20, marginBottom: 34 }}>
+        {[['out', '支出'], ['in', '收入']].map(([k, label]) => (
+          <span key={k} onClick={() => setDir(k)} style={{
+            fontSize: 14, letterSpacing: '0.08em', cursor: 'pointer', paddingBottom: 5,
+            color: dir === k ? d1.c.ink : d1.c.faint,
+            borderBottom: dir === k ? `1.5px solid ${d1.c.accent}` : '1.5px solid transparent',
+          }}>{label}</span>
+        ))}
+        <span style={{ marginLeft: 'auto', fontSize: 12, color: d1.c.faint,
+          letterSpacing: '0.06em' }}>12 月</span>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 22, marginBottom: 18 }}>
+        <D1Ring slices={rows} size={106} stroke={8} />
+        <div style={{ flex: 1 }}>
+          {rows.map((s, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: 9 }}>
+              <span style={{ width: 6, height: 6, borderRadius: 0, background: s.color,
+                marginRight: 8, flex: 'none' }} />
+              <span style={{ fontSize: 12, color: d1.c.ink, flex: 1 }}>{s.name}</span>
+              <span className="num" style={{ fontSize: 12, color: d1.c.sub }}>{yuan(s.amt)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ fontSize: 12, color: d1.c.sub, letterSpacing: '0.06em',
+        marginBottom: 40 }}>主类别 · 合计 {yuan(sum)}</div>
+
+      <div style={{ height: 1, background: d1.c.line, marginBottom: 26 }} />
+
+      <div style={{ display: 'flex', alignItems: 'center', gap: 24, marginBottom: 12 }}>
+        <D1Ring slices={dir === 'out' ? D1_DATA.sub : D1_DATA.main} size={92} stroke={7} />
+        <div style={{ flex: 1 }}>
+          {(dir === 'out' ? D1_DATA.sub : D1_DATA.main).map((s, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: 8 }}>
+              <span style={{ width: 6, height: 6, background: s.color, marginRight: 8,
+                flex: 'none' }} />
+              <span style={{ fontSize: 12, color: d1.c.ink, flex: 1 }}>{s.name}</span>
+              <span className="num" style={{ fontSize: 12, color: d1.c.sub }}>{yuan(s.amt)}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ fontSize: 12, color: d1.c.faint, letterSpacing: '0.06em', marginBottom: 40 }}>
+        {dir === 'out' ? '副类别' : '主类别'} · 合计 {yuan(dir === 'out' ? subTotal : total)}
+      </div>
+
+      <div style={{ height: 1, background: d1.c.line, marginBottom: 22 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        marginBottom: 18 }}>
+        <span style={{ fontSize: 14, color: d1.c.ink, letterSpacing: '0.06em' }}>月度趋势</span>
+        <span style={{ fontSize: 12, color: d1.c.faint }}>净支出</span>
+      </div>
+      <D1Line data={D1_DATA.trend} />
+    </div>
+  );
+}
+
+/* ============ 屏 3 · 目标 ============ */
+function S1Goals() {
+  return (
+    <div style={{ background: d1.c.bg, minHeight: '100%', padding: '26px 26px 30px' }}>
+      <D1Title right={<span style={{ fontSize: 12, color: d1.c.accent,
+        letterSpacing: '0.08em' }}>新增</span>}>目标</D1Title>
+
+      {D1_DATA.goals.map((g, i) => {
+        const pct = g.target ? Math.min(g.saved / g.target, 1) : null;
+        return (
+          <div key={i} style={{ marginBottom: 34 }}>
+            <div style={{ fontSize: 14, color: d1.c.ink, marginBottom: 12,
+              letterSpacing: '0.02em' }}>{g.name}</div>
+            <div style={{ display: 'flex', alignItems: 'baseline', marginBottom: 10 }}>
+              <span className="num" style={{ fontSize: 20, color: d1.c.accent,
+                marginRight: 3 }}>¥</span>
+              <span className="num" style={{ fontSize: 40, lineHeight: 1, color: d1.c.ink,
+                letterSpacing: '-0.035em' }}>{yuan(g.saved)}</span>
+            </div>
+            {pct !== null && (
+              <React.Fragment>
+                <div style={{ height: 2, background: d1.c.ringTrack, margin: '14px 0 10px',
+                  position: 'relative' }}>
+                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
+                    width: (pct * 100) + '%', background: d1.c.accent }} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between',
+                  fontSize: 12, color: d1.c.faint, letterSpacing: '0.04em' }}>
+                  <span>目标 {yuan(g.target)}</span>
+                  <span>{Math.round(pct * 100)}%</span>
+                </div>
+              </React.Fragment>
+            )}
+            {g.deadline && (
+              <div style={{ fontSize: 12, color: d1.c.sub, marginTop: 10,
+                letterSpacing: '0.04em' }}>
+                {g.deadline} · 还有 {g.days} 天 · 月均 {yuan(g.monthly)}
+              </div>
+            )}
+            {pct === null && (
+              <div style={{ fontSize: 12, color: d1.c.faint, marginTop: 10,
+                letterSpacing: '0.04em' }}>没有目标金额，也没有截止日</div>
+            )}
+            <div style={{ height: 1, background: d1.c.line, marginTop: 18 }} />
+          </div>
+        );
+      })}
+      <div style={{ fontSize: 12, color: d1.c.faint, letterSpacing: '0.12em',
+        textAlign: 'center', marginTop: 12 }}>存入 · 取出</div>
+    </div>
+  );
+}
+
+/* ============ 屏 4 · 记账 ============ */
+function S1Record() {
+  const [dir, setDir] = React.useState('out');
+  const fields = dir === 'out'
+    ? [['日期', '12月1日'], ['主类别', '饮食'], ['副类别', '日常生活'],
+       ['支付方式', '微信'], ['用途', '午饭'], ['付款对象', '食堂']]
+    : [['日期', '12月1日'], ['主类别', '生活费'], ['副类别', '父母'],
+       ['收入来源', '微信'], ['转账人', '妈妈']];
+  return (
+    <div style={{ background: d1.c.bg, minHeight: '100%', padding: '26px 26px 30px',
+      display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between',
+        marginBottom: 30 }}>
+        <span style={{ fontSize: 19, color: d1.c.ink }}>记一笔</span>
+        <span style={{ fontSize: 12, color: d1.c.faint, letterSpacing: '0.1em' }}>取消</span>
+      </div>
+
+      <div style={{ display: 'flex', gap: 20, marginBottom: 30 }}>
+        {[['out', '支出'], ['in', '收入']].map(([k, label]) => (
+          <span key={k} onClick={() => setDir(k)} style={{
+            fontSize: 14, letterSpacing: '0.08em', cursor: 'pointer', paddingBottom: 5,
+            color: dir === k ? d1.c.ink : d1.c.faint,
+            borderBottom: dir === k ? `1.5px solid ${d1.c.accent}` : '1.5px solid transparent',
+          }}>{label}</span>
+        ))}
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center',
+        padding: '30px 0 34px' }}>
+        <span style={{ fontSize: 28, color: d1.c.accent, marginRight: 5 }}>¥</span>
+        <span className="num" style={{ fontSize: 66, lineHeight: 0.9,
+          color: d1.c.ink, letterSpacing: '-0.05em' }}>0.00</span>
+        <span style={{ width: 1.5, height: 54, background: d1.c.accent, marginLeft: 3,
+          marginTop: 6 }} />
+      </div>
+
+      <div style={{ height: 1, background: d1.c.line }} />
+      {fields.map(([k, v], i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '14px 0',
+          borderBottom: `1px solid ${d1.c.line}` }}>
+          <span style={{ fontSize: 12, color: d1.c.sub, width: 78, flex: 'none',
+            letterSpacing: '0.04em' }}>{k}</span>
+          <span style={{ fontSize: 14, color: v === '无' ? d1.c.faint : d1.c.ink, flex: 1 }}>
+            {v}
+          </span>
+          <span style={{ fontSize: 12, color: d1.c.faint }}>›</span>
+        </div>
+      ))}
+
+      <div style={{ flex: 1, minHeight: 20 }} />
+      <div style={{ background: d1.c.ink, color: '#fff', textAlign: 'center',
+        padding: '16px 0', fontSize: 14, letterSpacing: '0.14em', marginTop: 26 }}>
+        记下
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 5 · 搜索 ============ */
+function S1Search() {
+  const [dir, setDir] = React.useState('all');
+  const [main, setMain] = React.useState('all');
+  const [sub, setSub] = React.useState('all');
+  const [pay, setPay] = React.useState('all');
+  const rowsMain = ['全部', '饮食', '购物', '交通', '住宿'];
+  const rowsSub = ['全部', '旅游', '恋爱', '日常生活'];
+  const rowsPay = ['全部', '微信', '支付宝'];
+  const dirs = ['全部', '支出', '收入', '退款', '划转'];
+
+  const Row = ({ label, items, val, set }) => (
+    <div style={{ marginBottom: 16 }}>
+      <div style={{ fontSize: 9.5, letterSpacing: '0.16em', color: d1.c.faint,
+        marginBottom: 9 }}>{label}</div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 16 }}>
+        {items.map(it => {
+          const key = it === '全部' ? 'all' : it;
+          const on = val === key;
+          return (
+            <span key={it} onClick={() => set(key)} style={{
+              fontSize: 12, cursor: 'pointer', paddingBottom: 3,
+              color: on ? d1.c.ink : d1.c.faint,
+              borderBottom: on ? `1.5px solid ${d1.c.accent}` : '1.5px solid transparent',
+            }}>{it}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ background: d1.c.bg, minHeight: '100%', padding: '26px 26px 30px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 30 }}>
+        <span style={{ fontSize: 16, color: d1.c.ink }}>←</span>
+        <span style={{ fontSize: 14, color: d1.c.faint, flex: 1 }}>搜商户、商品、金额</span>
+      </div>
+
+      <Row label="方向" items={dirs} val={dir} set={setDir} />
+      <Row label="主类别" items={rowsMain} val={main} set={setMain} />
+      <Row label="副类别" items={rowsSub} val={sub} set={setSub} />
+      <Row label="支付方式" items={rowsPay} val={pay} set={setPay} />
+
+      <div style={{ height: 1, background: d1.c.line, margin: '22px 0 14px' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12,
+        color: d1.c.faint, marginBottom: 6 }}>
+        <span>7 笔</span><span className="num">合计 52.40</span>
+      </div>
+      {D1_DATA.day.rows.slice(0, 5).map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '12px 0',
+          borderBottom: `1px solid ${d1.c.line}` }}>
+          <span style={{ fontSize: 14, color: d1.c.ink, flex: 1 }}>{r.name}</span>
+          <span className="num" style={{ fontSize: 14, color: d1.c.sub }}>{yuan(r.amt)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============ 展示板：hero 构图 ============ */
+const D1_SCREENS = [
+  { id: 'flow', C: S1Flow },
+  { id: 'insights', C: S1Insights },
+  { id: 'goals', C: S1Goals },
+  { id: 'record', C: S1Record },
+  { id: 'search', C: S1Search },
+];
+
+function D1Phone({ initial }) {
+  const [screen, setScreen] = React.useState(initial || 'flow');
+  const S = (D1_SCREENS.find(s => s.id === screen) || D1_SCREENS[0]).C;
+  const withTab = ['flow', 'insights', 'goals'].indexOf(screen) >= 0;
+  return (
+    <div>
+      <AlexFrame tabBar={withTab ? <D1Tabs active={screen} onPick={setScreen} /> : null}>
+        <S />
+      </AlexFrame>
+      <div style={{ display: 'flex', gap: 5, marginTop: 10, justifyContent: 'center' }}>
+        {D1_SCREENS.map(s => (
+          <span key={s.id} onClick={() => setScreen(s.id)} style={{
+            width: 6, height: 6, borderRadius: 3, cursor: 'pointer',
+            background: screen === s.id ? '#161613' : '#D5D5CB',
+          }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function D1Board() {
+  return (
+    <div style={{ width: 1440, height: 1700, background: '#F2F2ED', position: 'relative' }}>
+      <div style={{ position: 'absolute', left: 64, top: 56 }}>
+        <div style={{ fontSize: 12, letterSpacing: '0.28em', color: '#5E5E57',
+          marginBottom: 16 }}>DIRECTION 01</div>
+        <div style={{ fontSize: 34, color: '#161613', letterSpacing: '-0.01em',
+          marginBottom: 14, lineHeight: 1.15 }}>一屏一个数</div>
+        <div style={{ fontSize: 14, color: '#4E4E48', lineHeight: 1.85, maxWidth: 300 }}>
+          借原研哉的「一事一屏」：主数占屏高四分之一，周围留空。
+          不借无印的米白与驼色，取屏幕白与一个墨绿。
+        </div>
+        <div style={{ fontSize: 12, color: '#6A6A62', letterSpacing: '0.06em',
+          marginTop: 26 }}>点手机里的小圆点切换界面</div>
+      </div>
+
+      {/* hero：流水 */}
+      <div style={{ position: 'absolute', left: 520, top: 96, transform: 'scale(1.0)',
+        transformOrigin: 'top left' }}>
+        <D1Phone initial="flow" />
+        <div style={{ fontSize: 12, color: '#5E5E57', marginTop: 12, textAlign: 'center',
+          letterSpacing: '0.04em' }}>流水 · 今天还剩多少</div>
+      </div>
+
+      {/* 左列 */}
+      <div style={{ position: 'absolute', left: 56, top: 300, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D1Phone initial="record" />
+        <div style={{ fontSize: 12, color: '#5E5E57', marginTop: 10, textAlign: 'center' }}>
+          记账 · 金额是唯一主角</div>
+      </div>
+      <div style={{ position: 'absolute', left: 56, top: 1010, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D1Phone initial="search" />
+        <div style={{ fontSize: 12, color: '#5E5E57', marginTop: 10, textAlign: 'center' }}>
+          搜索 · 三行维度</div>
+      </div>
+
+      {/* 右列 */}
+      <div style={{ position: 'absolute', left: 1010, top: 200, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D1Phone initial="insights" />
+        <div style={{ fontSize: 12, color: '#5E5E57', marginTop: 10, textAlign: 'center' }}>
+          分类 · 支出与收入各两张环</div>
+      </div>
+      <div style={{ position: 'absolute', left: 1010, top: 920, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D1Phone initial="goals" />
+        <div style={{ fontSize: 12, color: '#5E5E57', marginTop: 10, textAlign: 'center' }}>
+          目标 · 有金额与纯存钱罐</div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<D1Board />);
+</script>
+</body>
+</html>

@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Alex 现金流 · 方向四：JARVIS 暖色赛博 HUD</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #07090C;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+    font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+/* ============================================================
+   方向四 · JARVIS 暖色赛博 HUD
+   借：钢铁侠暖橙电弧反应堆 + JARVIS 冷青读数，HUD 切角面板 + 圆弧扫描
+   不借：黑客帝国绿、烂大街 #0D1117 深蓝底 + 青紫霓虹 glow
+   骨架：顶部状态读数 → 圆弧仪表（日预算）→ HUD 数据行 → 底部三入口
+   ============================================================ */
+
+const d4 = {
+  c: {
+    bg: '#0B0E13',
+    panel: '#12161E',
+    panel2: '#171C26',
+    ink: '#EAF0F6',
+    sub: '#A6B2C2',
+    faint: '#7E8A9A',
+    line: '#2A3342',
+    warm: '#FF8A3D',     // 钢铁侠金橙（主）
+    amber: '#FFC46B',    // 琥珀（亮）
+    cool: '#4FC3F7',     // JARVIS 冷青（辅）
+    danger: '#FF4D4D',   // 超限红
+    low: '#4FC3F7',      // 低于下限蓝（复用冷青，但语义独立）
+    track: '#1F2836',
+  },
+  mono: { fontFamily: "ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace",
+    fontVariantNumeric: 'tabular-nums' },
+};
+
+const D4_DATA = {
+  day: { date: '12.01', wd: 'TUE', spent: 52.40, cap: 55, left: 2.60, lower: 20,
+    rows: [
+      { t: '11:42', name: '食堂 · 午饭', amt: 11.00, tag: '饮食' },
+      { t: '13:05', name: '瑞幸 · 生椰拿铁', amt: 9.90, tag: '饮食' },
+      { t: '14:20', name: '打印店 · 论文打印', amt: 6.50, tag: '购物' },
+      { t: '16:30', name: '地铁 · 2 号线', amt: 4.00, tag: '交通' },
+      { t: '17:50', name: '食堂 · 晚饭', amt: 10.00, tag: '饮食' },
+      { t: '19:10', name: '蜜雪冰城 · 两杯', amt: 8.00, tag: '饮食' },
+      { t: '21:30', name: '校园卡 · 洗衣', amt: 3.00, tag: '住宿' },
+    ] },
+  main: [
+    { name: '饮食', amt: 38.90, color: '#FF8A3D' },
+    { name: '购物', amt: 6.50, color: '#FFC46B' },
+    { name: '交通', amt: 4.00, color: '#4FC3F7' },
+    { name: '住宿', amt: 3.00, color: '#7A8698' },
+  ],
+  sub: [
+    { name: '日常生活', amt: 44.40, color: '#FF8A3D' },
+    { name: '恋爱', amt: 8.00, color: '#4FC3F7' },
+    { name: '旅游', amt: 0, color: '#7A8698' },
+  ],
+  trend: [1840, 2210, 1980, 2350, 2140, 52.4],
+  months: ['JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+  goals: [
+    { name: '2027 上海 Major', saved: 420, target: 2000, deadline: '2027-11-30',
+      days: 363, monthly: 153.84 },
+    { name: '北京旅游', saved: 0, target: 2500, deadline: '2027-06-30',
+      days: 210, monthly: 357.14 },
+    { name: '生活费结余', saved: 320, target: null, deadline: null, days: null, monthly: null },
+  ],
+};
+
+const y4 = n => n.toFixed(2);
+
+/* --- 机身（暗色，切角边框） --- */
+const d4FrameStyles = {
+  wrapper: { display: 'inline-block', padding: 10, background: '#10141C', borderRadius: 40,
+    boxShadow: '0 0 0 2px #2A3342, 0 0 30px rgba(79,195,247,0.25), 0 0 8px rgba(255,138,61,0.15), 0 24px 60px rgba(0,0,0,0.6)',
+    position: 'relative' },
+  screen: { position: 'relative', borderRadius: 32, overflow: 'hidden', background: '#0B0E13' },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 30, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', fontSize: 12,
+    fontWeight: 500, fontFamily: 'Roboto,-apple-system,sans-serif', zIndex: 20,
+    pointerEvents: 'none', color: '#7E8A9A' },
+  punchHole: { position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)',
+    width: 12, height: 12, background: '#000', borderRadius: '50%', zIndex: 30 },
+  content: { position: 'absolute', top: 30, left: 0, right: 0, overflow: 'auto' },
+  navBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 22, display: 'flex',
+    alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+};
+
+function D4Frame({ children, tabBar = null }) {
+  return (
+    <div style={d4FrameStyles.wrapper}>
+      <div style={{ ...d4FrameStyles.screen, width: 360, height: 780 }}>
+        <div style={d4FrameStyles.statusBar}>
+          <span className="mono">09:41</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="#7E8A9A">
+              <rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="4" y="4" width="2" height="6" rx="0.5"/>
+              <rect x="8" y="2" width="2" height="8" rx="0.5"/><rect x="12" y="0" width="2" height="10" rx="0.5"/>
+            </svg>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="none">
+              <path d="M7 9a1 1 0 100-2 1 1 0 000 2z" fill="#7E8A9A"/>
+              <path d="M3 6a5 5 0 018 0" stroke="#7E8A9A" strokeWidth="1.2"/>
+              <path d="M0.5 3.5a11 11 0 0113 0" stroke="#7E8A9A" strokeWidth="1.2" opacity="0.6"/>
+            </svg>
+            <div style={{ width: 20, height: 9, border: '1.4px solid #7E8A9A', borderRadius: 2,
+              padding: 1 }}><div style={{ width: '86%', height: '100%', background: '#7E8A9A',
+              borderRadius: 1 }}/></div>
+          </div>
+        </div>
+        <div style={d4FrameStyles.punchHole} />
+        <div style={{ ...d4FrameStyles.content, bottom: tabBar ? 74 : 22 }}>{children}</div>
+        {tabBar && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 22, height: 52,
+            background: '#0B0E13', borderTop: `1px solid ${d4.c.line}`, zIndex: 15,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 46 }}>
+            {tabBar}
+          </div>
+        )}
+        <div style={d4FrameStyles.navBar}>
+          <div style={{ width: 96, height: 3.5, background: 'rgba(255,255,255,0.35)',
+            borderRadius: 999 }}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --- 丝印小标签 --- */
+function Tag({ children, style, color }) {
+  return (
+    <div className="mono" style={{ fontSize: 9.5, letterSpacing: '0.16em', color: color || d4.c.faint,
+      textTransform: 'uppercase', ...style }}>{children}</div>
+  );
+}
+
+/* --- 切角面板 --- */
+function Panel({ children, style, accent }) {
+  return (
+    <div style={{ position: 'relative', background: d4.c.panel,
+      border: `1px solid ${d4.c.line}`,
+      clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
+      padding: 14, ...style }}>
+      <div style={{ position: 'absolute', top: 0, left: 0, width: 16, height: 1.5,
+        background: accent || d4.c.warm }} />
+      {children}
+    </div>
+  );
+}
+
+/* --- 圆弧扫描线仪表：日预算 0→55，暖橙已花 + 冷青下限刻度 --- */
+function D4Arc({ spent, cap, lower, size = 190, stroke = 12 }) {
+  const r = (size - stroke) / 2;
+  const cx = size / 2, cy = size / 2;
+  const start = -210, sweep = 240; // 从 -210° 起扫 240°，缺口朝下
+  const toRad = d => (d * Math.PI) / 180;
+  const pt = ang => [cx + r * Math.cos(toRad(ang)), cy + r * Math.sin(toRad(ang))];
+  const arc = (a0, a1) => {
+    const [x0, y0] = pt(a0), [x1, y1] = pt(a1);
+    const large = Math.abs(a1 - a0) > 180 ? 1 : 0;
+    return `M ${x0} ${y0} A ${r} ${r} 0 ${large} 1 ${x1} ${y1}`;
+  };
+  const pct = Math.min(spent / cap, 1);
+  const spentAng = start + sweep * pct;
+  const lowerAng = lower ? start + sweep * (lower / cap) : null;
+  const leftAmt = Math.max(cap - spent, 0);
+  // 刻度
+  const ticks = [];
+  for (let i = 0; i <= 12; i++) {
+    const a = start + (sweep / 12) * i;
+    const [x0, y0] = pt(a);
+    const [x1, y1] = pt(a);
+    const major = i % 3 === 0;
+    const r0 = r + stroke / 2 + 3, r1 = r + stroke / 2 + (major ? 9 : 6);
+    const k0 = r0 / r, k1 = r1 / r;
+    ticks.push(<line key={i} x1={x0 * k0} y1={y0 * k0} x2={x1 * k1} y2={y1 * k1}
+      stroke={d4.c.faint} strokeWidth="1"/>);
+  }
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}
+      style={{ display: 'block' }}>
+      {/* 轨道 */}
+      <path d={arc(start, start + sweep)} fill="none" stroke={d4.c.track}
+        strokeWidth={stroke} strokeLinecap="round"/>
+      {/* 已花（暖橙） */}
+      {spent > 0 && (
+        <path d={arc(start, spentAng)} fill="none" stroke={d4.c.warm}
+          strokeWidth={stroke} strokeLinecap="round"/>
+      )}
+      {/* 下限刻度（冷青） */}
+      {lowerAng != null && (
+        <line {...(() => { const [x0, y0] = pt(lowerAng); const [x1, y1] = pt(lowerAng);
+          const k0 = (r - stroke / 2 - 4) / r, k1 = (r + stroke / 2 + 4) / r;
+          return { x1: x0 * k0, y1: y0 * k0, x2: x1 * k1, y2: y1 * k1 }; })()}
+          stroke={d4.c.cool} strokeWidth="2"/>
+      )}
+      {/* 终点墙（上限） */}
+      {(() => { const [x0, y0] = pt(start + sweep); const [x1, y1] = pt(start + sweep);
+        const k0 = (r - stroke / 2 - 4) / r, k1 = (r + stroke / 2 + 4) / r;
+        return <line x1={x0 * k0} y1={y0 * k0} x2={x1 * k1} y2={y1 * k1}
+          stroke={d4.c.amber} strokeWidth="1.6"/>; })()}
+      {ticks}
+      {/* 中心读数 */}
+      <text x={cx} y={cy - 6} textAnchor="middle" fontSize="30" fill={d4.c.ink}
+        className="mono" fontWeight="600">{y4(leftAmt)}</text>
+      <text x={cx} y={cy + 16} textAnchor="middle" fontSize="9.5" fill={d4.c.faint}
+        className="mono" letterSpacing="2">¥ 剩余额度</text>
+    </svg>
+  );
+}
+
+/* --- 反应堆圆点（底部导航选中态） --- */
+function ArcDot({ on, color }) {
+  return (
+    <span style={{ width: 8, height: 8, borderRadius: '50%', display: 'inline-block',
+      background: on ? color : 'transparent',
+      boxShadow: on ? `0 0 0 2px ${d4.c.panel2}, 0 0 8px ${color}` : 'none',
+      border: on ? 'none' : `1px solid ${d4.c.line}` }} />
+  );
+}
+
+function TabBar({ screen, setScreen }) {
+  const items = [
+    { id: 'flow', label: '流水' },
+    { id: 'insights', label: '分类' },
+    { id: 'goals', label: '目标' },
+  ];
+  return items.map(it => (
+    <div key={it.id} onClick={() => setScreen(it.id)}
+      style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6,
+        cursor: 'pointer' }}>
+      <span className="mono" style={{ fontSize: 10, letterSpacing: '0.1em',
+        color: screen === it.id ? d4.c.amber : d4.c.faint }}>{it.label}</span>
+      <ArcDot on={screen === it.id} color={d4.c.warm} />
+    </div>
+  ));
+}
+
+/* ============ 屏 1 · 流水 ============ */
+function S4Flow() {
+  const d = D4_DATA.day;
+  return (
+    <div style={{ background: d4.c.bg, minHeight: '100%', padding: '16px 22px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+        <div>
+          <Tag color={d4.c.amber}>FLOW · 流水</Tag>
+          <div className="mono" style={{ fontSize: 15, color: d4.c.ink, marginTop: 4,
+            letterSpacing: '0.05em' }}>{d.date} · {d.wd}</div>
+        </div>
+        <Panel style={{ padding: '6px 12px', cursor: 'pointer' }} accent={d4.c.cool}>
+          <div className="mono" style={{ fontSize: 10.5, color: d4.c.cool,
+            letterSpacing: '0.08em' }}>阈值 {d.lower}–{d.cap} ↗</div>
+        </Panel>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', margin: '4px 0 0' }}>
+        <D4Arc spent={d.spent} cap={d.cap} lower={d.lower} />
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between',
+        padding: '0 6px', marginTop: 2 }}>
+        {[['已花', d4.c.warm, y4(d.spent)], ['上限', d4.c.amber, String(d.cap)],
+          ['下限', d4.c.cool, String(d.lower)]].map(([l, c, v], i) => (
+          <div key={i} style={{ textAlign: 'center' }}>
+            <Tag style={{ fontSize: 8.5, letterSpacing: '0.12em' }}>{l}</Tag>
+            <div className="mono" style={{ fontSize: 13, color: c, marginTop: 2 }}>{v}</div>
+          </div>
+        ))}
+      </div>
+
+      <div style={{ height: 14 }} />
+      <div style={{ height: 1, background: d4.c.line, position: 'relative' }}>
+        <div style={{ position: 'absolute', left: 0, top: -1, width: 40, height: 1,
+          background: d4.c.warm }} />
+      </div>
+
+      <div style={{ marginTop: 6 }}>
+        {d.rows.map((r, i) => (
+          <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0',
+            borderBottom: i === d.rows.length - 1 ? 'none' : `1px solid ${d4.c.line}` }}>
+            <div className="mono" style={{ width: 40, fontSize: 10, color: d4.c.faint,
+              flex: 'none' }}>{r.t}</div>
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{ fontSize: 13.5, color: d4.c.ink, overflow: 'hidden',
+                textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
+            </div>
+            <div className="mono" style={{ fontSize: 9, color: d4.c.faint, margin: '0 10px',
+              flex: 'none' }}>{r.tag}</div>
+            <div className="mono" style={{ fontSize: 13.5, color: d4.c.ink,
+              flex: 'none' }}>−{y4(r.amt)}</div>
+          </div>
+        ))}
+      </div>
+      <div style={{ textAlign: 'center', marginTop: 12, fontSize: 11, color: d4.c.cool,
+        letterSpacing: '0.1em', cursor: 'pointer' }}>展开更早记录 ▾</div>
+    </div>
+  );
+}
+
+/* ============ 屏 2 · 分类 ============ */
+function S4Insights() {
+  const [dir, setDir] = React.useState('out');
+  const rows = dir === 'out' ? D4_DATA.main : D4_DATA.sub;
+  const total = 52.40;
+  const tr = D4_DATA.trend, max = Math.max(...tr);
+  const tw = 316, th = 108, baseY = 78, topY = 14;
+  const px = i => 22 + i * ((tw - 40) / 5);
+  const py = v => baseY - (v / (max * 1.1)) * (baseY - topY);
+  const dPath = tr.map((v, i) => (i ? 'L' : 'M') + px(i) + ',' + py(v)).join(' ');
+  return (
+    <div style={{ background: d4.c.bg, minHeight: '100%', padding: '16px 22px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d4.c.line}` }}>
+        <Tag color={d4.c.amber}>BREAKDOWN · 分类</Tag>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {[['out', '支出'], ['in', '收入']].map(([k, l]) => (
+            <span key={k} onClick={() => setDir(k)} className="mono" style={{
+              fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer',
+              padding: '4px 12px',
+              color: dir === k ? d4.c.bg : d4.c.sub,
+              background: dir === k ? d4.c.warm : 'transparent',
+              border: `1px solid ${dir === k ? d4.c.warm : d4.c.line}`,
+              clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)',
+            }}>{l}</span>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        padding: '14px 0 10px' }}>
+        <div>
+          <Tag>本月净支出 · NET</Tag>
+          <div className="mono" style={{ fontSize: 36, color: d4.c.ink, lineHeight: 1.1,
+            letterSpacing: '-0.02em', marginTop: 4 }}>{y4(total)}</div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <Tag>月预算 BUDGET</Tag>
+          <div className="mono" style={{ fontSize: 12, color: d4.c.sub, marginTop: 4 }}>2000.00</div>
+          <div className="mono" style={{ fontSize: 12, color: d4.c.warm }}>剩 1947.60</div>
+        </div>
+      </div>
+
+      <div style={{ height: 1, background: d4.c.line }} />
+
+      <Panel style={{ marginTop: 14, padding: '14px 14px 12px' }} accent={d4.c.warm}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+          marginBottom: 6 }}>
+          <span style={{ fontSize: 13, color: d4.c.ink }}>主类别</span>
+          <Tag style={{ fontSize: 8.5 }}>按全额 · 不相加</Tag>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 18 }}>
+          <D4MiniRing slices={rows} size={112} stroke={12} />
+          <div style={{ flex: 1 }}>
+            {rows.map((s, i) => (
+              <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: 9 }}>
+                <span style={{ width: 7, height: 7, background: s.color, marginRight: 9,
+                  flex: 'none' }} />
+                <span style={{ fontSize: 12.5, color: d4.c.ink, flex: 1 }}>{s.name}</span>
+                <span className="mono" style={{ fontSize: 11.5, color: d4.c.sub }}>{y4(s.amt)}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      </Panel>
+
+      <Panel style={{ marginTop: 12, padding: '14px 14px 12px' }} accent={d4.c.cool}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+          marginBottom: 6 }}>
+          <span style={{ fontSize: 13, color: d4.c.ink }}>副类别</span>
+          <Tag style={{ fontSize: 8.5 }}>这一层只有两笔</Tag>
+        </div>
+        {(dir === 'out' ? D4_DATA.sub : D4_DATA.main).map((s, i) => {
+          const ratio = total ? s.amt / total : 0;
+          return (
+            <div key={i} style={{ marginBottom: 11 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'baseline', marginBottom: 5 }}>
+                <span style={{ fontSize: 12.5, color: d4.c.ink }}>{s.name}</span>
+                <span className="mono" style={{ fontSize: 10.5, color: d4.c.sub }}>
+                  {y4(s.amt)} · {Math.round(ratio * 100)}%
+                </span>
+              </div>
+              <div style={{ height: 5, background: d4.c.track, position: 'relative' }}>
+                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
+                  width: (ratio * 100) + '%', background: s.color }} />
+              </div>
+            </div>
+          );
+        })}
+      </Panel>
+
+      <Panel style={{ marginTop: 12, padding: '14px 14px 8px' }} accent={d4.c.amber}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <span style={{ fontSize: 13, color: d4.c.ink }}>月度趋势</span>
+          <Tag style={{ fontSize: 8.5 }}>净支出</Tag>
+        </div>
+        <svg width={tw} height={th} viewBox={`0 0 ${tw} ${th}`}
+          style={{ display: 'block', marginTop: 8 }}>
+          <line x1="0" y1={baseY} x2={tw} y2={baseY} stroke={d4.c.line} strokeWidth="1"/>
+          {tr.map((v, i) => (
+            <line key={'g' + i} x1={px(i)} y1={py(v)} x2={px(i)} y2={baseY}
+              stroke="#161D28" strokeWidth="1"/>
+          ))}
+          <path d={dPath} fill="none" stroke={d4.c.cool} strokeWidth="1.5"
+            strokeLinejoin="round" strokeLinecap="round"/>
+          {tr.map((v, i) => (
+            <circle key={i} cx={px(i)} cy={py(v)} r={i === 5 ? 3.2 : 2}
+              fill={i === 5 ? d4.c.warm : d4.c.bg}
+              stroke={i === 5 ? d4.c.warm : d4.c.cool} strokeWidth="1.4"/>
+          ))}
+          {D4_DATA.months.map((m, i) => (
+            <text key={m} x={px(i)} y={th - 6} fontSize="9.5"
+              fill={i === 5 ? d4.c.amber : d4.c.faint} textAnchor="middle"
+              className="mono">{m}</text>
+          ))}
+        </svg>
+      </Panel>
+    </div>
+  );
+}
+
+/* 迷你环（分类用，延续暖橙冷青层级） */
+function D4MiniRing({ slices, size = 112, stroke = 12 }) {
+  const r = (size - stroke) / 2, cx = size / 2, cy = size / 2;
+  const C = 2 * Math.PI * r;
+  const total = slices.reduce((a, s) => a + s.amt, 0) || 1;
+  let acc = 0;
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}
+      style={{ display: 'block', flex: 'none' }}>
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={d4.c.track} strokeWidth={stroke}/>
+      {slices.map((s, i) => {
+        const len = (s.amt / total) * C;
+        const off = -acc * C;
+        acc += s.amt / total;
+        return (
+          <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={s.color}
+            strokeWidth={stroke} strokeLinecap="butt"
+            strokeDasharray={`${Math.max(len - 1.2, 0)} ${C - Math.max(len - 1.2, 0)}`}
+            strokeDashoffset={off}
+            transform={`rotate(-90 ${cx} ${cy})`}/>
+        );
+      })}
+    </svg>
+  );
+}
+
+/* ============ 屏 3 · 目标 ============ */
+function S4Goals() {
+  const gs = D4_DATA.goals;
+  return (
+    <div style={{ background: d4.c.bg, minHeight: '100%', padding: '16px 22px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d4.c.line}` }}>
+        <Tag color={d4.c.amber}>VAULTS · 目标</Tag>
+        <Panel style={{ padding: '6px 12px', cursor: 'pointer' }} accent={d4.c.warm}>
+          <div className="mono" style={{ fontSize: 10.5, color: d4.c.warm,
+            letterSpacing: '0.08em' }}>＋ 新建</div>
+        </Panel>
+      </div>
+
+      <div style={{ marginTop: 14 }}>
+        {gs.map((g, i) => {
+          const hasT = g.target != null, hasD = g.deadline != null;
+          const pct = hasT && g.target ? Math.round(g.saved / g.target * 100) : null;
+          return (
+            <Panel key={i} style={{ marginBottom: 12, padding: '16px 16px 14px' }}
+              accent={i === 0 ? d4.c.warm : i === 1 ? d4.c.cool : d4.c.amber}>
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'baseline' }}>
+                <span style={{ fontSize: 14, color: d4.c.ink }}>{g.name}</span>
+                <Tag style={{ fontSize: 8.5 }}>{i === 0 ? 'ON TRACK' : i === 1 ? 'PENDING' : 'OPEN'}</Tag>
+              </div>
+              <div className="mono" style={{ fontSize: 30, color: d4.c.ink,
+                marginTop: 8, letterSpacing: '-0.01em' }}>{y4(g.saved)}</div>
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'baseline', marginTop: 4 }}>
+                <span className="mono" style={{ fontSize: 10, color: d4.c.faint }}>
+                  {hasT ? `目标 ${y4(g.target)}` : '未设目标金额'}
+                </span>
+                {hasT && (
+                  <span className="mono" style={{ fontSize: 11, color: d4.c.warm }}>
+                    {pct}%
+                  </span>
+                )}
+              </div>
+              {hasT && (
+                <div style={{ height: 6, background: d4.c.track, marginTop: 10,
+                  position: 'relative', overflow: 'hidden' }}>
+                  <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
+                    width: (pct > 100 ? 100 : pct) + '%',
+                    background: `linear-gradient(90deg, ${d4.c.warm}, ${d4.c.amber})` }} />
+                </div>
+              )}
+              {hasD && (
+                <div className="mono" style={{ fontSize: 10, color: d4.c.sub, marginTop: 10 }}>
+                  {g.deadline} · 还有 {g.days} 天 · 月均 {y4(g.monthly)}
+                </div>
+              )}
+            </Panel>
+          );
+        })}
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+        <Tag style={{ fontSize: 9, color: d4.c.cool }}>存入 / 取出 · 不生成账目</Tag>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 4 · 记账 ============ */
+function S4Record() {
+  const [dir, setDir] = React.useState('out');
+  const chips = {
+    main: ['饮食', '购物', '交通', '住宿'],
+    sub: ['旅游', '恋爱', '日常'],
+    pay: ['微信', '支付宝', '现金'],
+  };
+  const [main, setMain] = React.useState('饮食');
+  const [sub, setSub] = React.useState('日常');
+  const [pay, setPay] = React.useState('微信');
+  return (
+    <div style={{ background: d4.c.bg, minHeight: '100%', padding: '16px 22px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d4.c.line}` }}>
+        <Tag color={d4.c.amber}>RECORD · 记一笔</Tag>
+        <div style={{ display: 'flex', gap: 4 }}>
+          {[['out', '支出'], ['in', '收入']].map(([k, l]) => (
+            <span key={k} onClick={() => setDir(k)} className="mono" style={{
+              fontSize: 11, letterSpacing: '0.08em', cursor: 'pointer', padding: '4px 12px',
+              color: dir === k ? d4.c.bg : d4.c.sub,
+              background: dir === k ? d4.c.warm : 'transparent',
+              border: `1px solid ${dir === k ? d4.c.warm : d4.c.line}`,
+              clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)',
+            }}>{l}</span>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ textAlign: 'center', padding: '24px 0 20px' }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'center' }}>
+          <span className="mono" style={{ fontSize: 22, color: d4.c.warm, marginRight: 6 }}>¥</span>
+          <span className="mono" style={{ fontSize: 52, color: d4.c.ink,
+            letterSpacing: '-0.02em' }}>0.00</span>
+        </div>
+        <div style={{ height: 1, width: 120, background: d4.c.line, margin: '12px auto 0' }}>
+          <div style={{ width: '30%', height: 1, background: d4.c.warm }} />
+        </div>
+      </div>
+
+      {[
+        ['主类别', 'main', main, setMain],
+        ['副类别', 'sub', sub, setSub],
+        ['支付方式', 'pay', pay, setPay],
+      ].map(([label, key, val, set]) => (
+        <div key={key} style={{ marginBottom: 16 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span style={{ fontSize: 12.5, color: d4.c.sub }}>{label}</span>
+            <span className="mono" style={{ fontSize: 10, color: d4.c.faint }}>单选</span>
+          </div>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+            {chips[key].map(c => {
+              const on = val === c;
+              return (
+                <span key={c} onClick={() => set(c)} style={{
+                  fontSize: 12, padding: '6px 14px', cursor: 'pointer',
+                  color: on ? d4.c.bg : d4.c.sub,
+                  background: on ? d4.c.amber : 'transparent',
+                  border: `1px solid ${on ? d4.c.amber : d4.c.line}`,
+                  clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)',
+                }}>{c}</span>
+              );
+            })}
+          </div>
+        </div>
+      ))}
+
+      <div style={{ marginTop: 20 }}>
+        <div style={{ background: d4.c.warm, color: '#0B0E13', textAlign: 'center',
+          padding: '13px 0', fontSize: 15, fontWeight: 600, letterSpacing: '0.1em',
+          clipPath: 'polygon(0 0, calc(100% - 10px) 0, 100% 10px, 100% 100%, 10px 100%, 0 calc(100% - 10px))',
+          cursor: 'pointer' }}>记下这一笔</div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 5 · 搜索 ============ */
+function S4Search() {
+  const [dir, setDir] = React.useState('all');
+  const [main, setMain] = React.useState(null);
+  const [sub, setSub] = React.useState(null);
+  const [pay, setPay] = React.useState(null);
+  const rows = [
+    { t: '12.01 21:30', name: '校园卡 · 洗衣', amt: 3.00, tag: '住宿', dir: 'out' },
+    { t: '12.01 19:10', name: '蜜雪冰城 · 两杯', amt: 8.00, tag: '饮食', dir: 'out' },
+    { t: '12.01 13:05', name: '瑞幸 · 生椰拿铁', amt: 9.90, tag: '饮食', dir: 'out' },
+    { t: '12.01 11:42', name: '食堂 · 午饭', amt: 11.00, tag: '饮食', dir: 'out' },
+  ];
+  const G = ({ label, items, val, set }) => (
+    <div style={{ marginBottom: 14 }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 8 }}>
+        <span style={{ fontSize: 12.5, color: d4.c.sub }}>{label}</span>
+      </div>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {items.map(it => {
+          const on = val === it.v;
+          return (
+            <span key={it.v} onClick={() => set(on ? null : it.v)} style={{
+              fontSize: 12, padding: '6px 14px', cursor: 'pointer',
+              color: on ? d4.c.bg : d4.c.sub,
+              background: on ? d4.c.amber : 'transparent',
+              border: `1px solid ${on ? d4.c.amber : d4.c.line}`,
+              clipPath: 'polygon(0 0, calc(100% - 6px) 0, 100% 6px, 100% 100%, 0 100%)',
+            }}>{it.l}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+  return (
+    <div style={{ background: d4.c.bg, minHeight: '100%', padding: '16px 22px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d4.c.line}` }}>
+        <Tag color={d4.c.amber}>SEARCH · 检索</Tag>
+      </div>
+      <div style={{ marginTop: 14 }}>
+        <G label="方向" items={[{v:'all',l:'全部'},{v:'out',l:'支出'},{v:'in',l:'收入'},
+          {v:'refund',l:'退款'},{v:'xfer',l:'划转'}]} val={dir} set={setDir} />
+        <G label="主类别" items={chipsL(['饮食','购物','交通','住宿'])} val={main} set={setMain} />
+        <G label="副类别" items={chipsL(['旅游','恋爱','日常'])} val={sub} set={setSub} />
+        <G label="支付方式" items={chipsL(['微信','支付宝','现金'])} val={pay} set={setPay} />
+      </div>
+
+      <div style={{ height: 1, background: d4.c.line, margin: '6px 0 10px' }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 6 }}>
+        <Tag style={{ fontSize: 8.5 }}>结果 · {rows.length} 笔</Tag>
+        <Tag style={{ fontSize: 8.5 }}>−31.90</Tag>
+      </div>
+      {rows.map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0',
+          borderBottom: i === rows.length - 1 ? 'none' : `1px solid ${d4.c.line}` }}>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ fontSize: 13.5, color: d4.c.ink, overflow: 'hidden',
+              textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</div>
+            <div className="mono" style={{ fontSize: 9.5, color: d4.c.faint, marginTop: 2 }}>
+              {r.t} · {r.tag}
+            </div>
+          </div>
+          <div className="mono" style={{ fontSize: 13.5, color: d4.c.ink }}>−{y4(r.amt)}</div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function chipsL(arr) { return arr.map(x => ({ v: x, l: x })); }
+
+/* ============ 交互式手机 + 展示板 ============ */
+const D4_SCREENS = [
+  { id: 'flow', label: '流水', C: S4Flow },
+  { id: 'insights', label: '分类', C: S4Insights },
+  { id: 'goals', label: '目标', C: S4Goals },
+  { id: 'record', label: '记账', C: S4Record },
+  { id: 'search', label: '搜索', C: S4Search },
+];
+
+function D4Phone({ initial }) {
+  const [screen, setScreen] = React.useState(initial || 'flow');
+  const S = (D4_SCREENS.find(s => s.id === screen) || D4_SCREENS[0]).C;
+  return (
+    <div>
+      <D4Frame tabBar={<TabBar screen={screen} setScreen={setScreen} />}>
+        <S />
+      </D4Frame>
+      <div style={{ display: 'flex', gap: 5, marginTop: 10, justifyContent: 'center' }}>
+        {D4_SCREENS.map(s => (
+          <span key={s.id} onClick={() => setScreen(s.id)} style={{
+            width: 6, height: 6, borderRadius: 3, cursor: 'pointer',
+            background: screen === s.id ? d4.c.warm : '#2A3340',
+          }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function D4Board() {
+  return (
+    <div style={{ width: 1440, height: 1790, background: '#07090C', position: 'relative',
+      overflow: 'hidden' }}>
+      {/* 背景网格 */}
+      <div style={{ position: 'absolute', inset: 0, pointerEvents: 'none',
+        backgroundImage: 'linear-gradient(rgba(79,195,247,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(79,195,247,0.04) 1px, transparent 1px)',
+        backgroundSize: '44px 44px' }} />
+      {/* 背景氛围光 */}
+      <div style={{ position: 'absolute', left: 300, top: -200, width: 900, height: 700,
+        background: 'radial-gradient(circle, rgba(255,138,61,0.12), transparent 65%)',
+        pointerEvents: 'none' }} />
+      <div style={{ position: 'absolute', right: -150, top: 500, width: 800, height: 800,
+        background: 'radial-gradient(circle, rgba(79,195,247,0.10), transparent 65%)',
+        pointerEvents: 'none' }} />
+
+      <div style={{ position: 'absolute', left: 64, top: 56 }}>
+        <div style={{ fontSize: 10.5, letterSpacing: '0.28em', color: d4.c.warm,
+          marginBottom: 16, textShadow: '0 0 12px rgba(255,138,61,0.5)' }}>DIRECTION 04</div>
+        <div style={{ fontSize: 34, color: d4.c.ink, letterSpacing: '-0.01em',
+          marginBottom: 14, lineHeight: 1.15 }}>JARVIS · 给 Stark 先生的汇报</div>
+        <div style={{ fontSize: 14, color: '#A6B2C2', lineHeight: 1.85, maxWidth: 400 }}>
+          借钢铁侠电弧反应堆的暖橙，与 JARVIS 冷青读数。把一天的钱画成仪表，
+          已花是橙色弧、下限是青色刻度、上限是那堵墙。红只给超限，蓝只给低于下限。
+          点小圆点切换界面，点底部入口看全局。
+        </div>
+      </div>
+
+      {/* hero：流水 */}
+      <div style={{ position: 'absolute', left: 530, top: 70, transform: 'scale(1.02)',
+        transformOrigin: 'top left' }}>
+        <D4Phone initial="flow" />
+        <div style={{ fontSize: 12, color: '#7E8A9A', marginTop: 12, textAlign: 'center',
+          letterSpacing: '0.04em' }}>流水 · 圆弧仪表</div>
+      </div>
+
+      {/* 左列 */}
+      <div style={{ position: 'absolute', left: 64, top: 360, transform: 'scale(0.76)',
+        transformOrigin: 'top left' }}>
+        <D4Phone initial="record" />
+        <div style={{ fontSize: 12, color: '#7E8A9A', marginTop: 10, textAlign: 'center' }}>记账</div>
+      </div>
+      <div style={{ position: 'absolute', left: 64, top: 1040, transform: 'scale(0.76)',
+        transformOrigin: 'top left' }}>
+        <D4Phone initial="search" />
+        <div style={{ fontSize: 12, color: '#7E8A9A', marginTop: 10, textAlign: 'center' }}>搜索</div>
+      </div>
+
+      {/* 右列 */}
+      <div style={{ position: 'absolute', left: 990, top: 230, transform: 'scale(0.76)',
+        transformOrigin: 'top left' }}>
+        <D4Phone initial="insights" />
+        <div style={{ fontSize: 12, color: '#7E8A9A', marginTop: 10, textAlign: 'center' }}>分类</div>
+      </div>
+      <div style={{ position: 'absolute', left: 990, top: 920, transform: 'scale(0.76)',
+        transformOrigin: 'top left' }}>
+        <D4Phone initial="goals" />
+        <div style={{ fontSize: 12, color: '#7E8A9A', marginTop: 10, textAlign: 'center' }}>目标</div>
+      </div>
+
+      <div style={{ position: 'absolute', left: 64, right: 64, top: 1736, height: 1,
+        background: 'linear-gradient(90deg, transparent, rgba(255,138,61,0.5), rgba(79,195,247,0.5), transparent)' }} />
+      <div style={{ position: 'absolute', left: 64, top: 1752, fontSize: 11,
+        color: '#7E8A9A', letterSpacing: '0.06em' }} className="mono">
+        ARC REACTOR · JARVIS STYLE · TAP DOTS TO SWITCH
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<D4Board />);
+</script>
+</body>
+</html>

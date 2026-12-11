@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Alex 现金流 · 图标三方向</title>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{width:1240px;background:#EDEDE9;padding:30px 56px 22px;color:#141A20;
+       font-family:-apple-system,"PingFang SC","Noto Sans SC",sans-serif}
+  h1{font-size:25px;font-weight:800;letter-spacing:-.5px}
+  .sub{margin-top:8px;font-size:14px;color:#4F5A66;line-height:1.7;max-width:860px}
+  .row{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:24px}
+  .col{background:#fff;border-radius:22px;padding:18px;
+       box-shadow:0 1px 2px rgba(20,26,32,.05),0 12px 30px rgba(20,26,32,.05)}
+  .no{font-size:12px;letter-spacing:.16em;color:#626C77}
+  .nm{margin-top:6px;font-size:16px;font-weight:800;letter-spacing:-.2px}
+  .shot{margin-top:12px;border-radius:48px;overflow:hidden;box-shadow:0 8px 26px rgba(20,26,32,.14)}
+  .shot img{display:block;width:100%}
+  .cap{margin-top:12px;font-size:14px;line-height:1.62;color:#4F5A66;min-height:70px}
+  .mins{display:flex;align-items:flex-end;gap:13px;margin-top:13px;padding-top:11px;
+        border-top:1px solid #E9E9E4}
+  .mins .m{display:flex;flex-direction:column;align-items:center;gap:5px}
+  .mins .m span{font-size:12px;color:#626C77}
+  .m96{width:96px;height:96px;border-radius:24px;overflow:hidden}
+  .m60{width:60px;height:60px;border-radius:15px;overflow:hidden}
+  .m40{width:40px;height:40px;border-radius:10px;overflow:hidden}
+  .mins img{width:100%;display:block}
+  .foot{margin-top:18px;font-size:14px;line-height:1.75;color:#626C77;
+        border-top:1px solid #DCDCD6;padding-top:14px}
+  .foot b{color:#141A20;font-weight:700}
+</style></head><body>
+
+<h1>Alex 现金流 · App 图标</h1>
+<p class="sub">三个方向都不是「账本」「钱包」「¥」——那几个符号已经被记账类 App 用完了，
+放上去只会像别人的图标。这三个都从你自己这套设计里长出来：<b>分类色</b>、<b>白色大圆角卡</b>、<b>预算进</b>。</p>
+
+<div class="row">
+
+  <div class="col">
+    <div class="no">方向一</div>
+    <div class="nm">四段彩带</div>
+    <div class="shot"><img src="1-band.png"></div>
+    <p class="cap">四个主类别把一条横条分掉，宽度就是占比。只有符号、没有容器——和方向二的区别只在这里。</p>
+    <div class="mins">
+      <div class="m"><div class="m96"><img src="1-band.png"></div><span>96</span></div>
+      <div class="m"><div class="m60"><img src="1-band.png"></div><span>60</span></div>
+      <div class="m"><div class="m40"><img src="1-band.png"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="no">方向二</div>
+    <div class="nm">分类卡</div>
+    <div class="shot"><img src="2-card.png"></div>
+    <p class="cap">分类页缩成一张卡：上面占比条，下面四行图例。和 App 界面同一套语言，一眼是一家的。</p>
+    <div class="mins">
+      <div class="m"><div class="m96"><img src="2-card.png"></div><span>96</span></div>
+      <div class="m"><div class="m60"><img src="2-card.png"></div><span>60</span></div>
+      <div class="m"><div class="m40"><img src="2-card.png"></div><span>40</span></div>
+    </div>
+  </div>
+
+  <div class="col">
+    <div class="no">方向三</div>
+    <div class="nm">预算环</div>
+    <div class="shot"><img src="3-ring.png"></div>
+    <p class="cap">整圈是额度，橙色那段是已经花掉的，对应首页的预算进度条。最克制，但环形进度条很常见。</p>
+    <div class="mins">
+      <div class="m"><div class="m96"><img src="3-ring.png"></div><span>96</span></div>
+      <div class="m"><div class="m60"><img src="3-ring.png"></div><span>60</span></div>
+      <div class="m"><div class="m40"><img src="3-ring.png"></div><span>40</span></div>
+    </div>
+  </div>
+
+</div>
+
+<p class="foot">三张都是 1024×1024 源图，图形收在中央 66% 安全区，Android 裁圆不会切内容。<br>
+定下来之后我会出自适应图标的前景/背景两层，替换掉现在那个 Flutter 默认蓝标。</p>
+
+</body></html>

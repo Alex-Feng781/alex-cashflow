@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Alex 现金流 · 方向二：一把有终点的尺</title>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body { background: #0A0C0A;
+    font-family: 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', -apple-system, sans-serif;
+    -webkit-font-smoothing: antialiased; }
+  .mono { font-family: ui-monospace, 'Cascadia Mono', Consolas, 'Courier New', monospace;
+    font-variant-numeric: tabular-nums; }
+  ::-webkit-scrollbar { width: 0; height: 0; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+
+/* ============================================================
+   方向二 · 一把有终点的尺（Teenage Engineering × GO Club）
+   借：信息按「读数」排布，所有数值右对齐同列；进度 = 实心段 + 未走刻度
+   不借：信号橙、米灰塑料按键 → 近黑屏 + 唯一荧光黄绿
+   骨架：状态读数条 → 计量尺（占 1/3 屏）→ 等距读数行
+   ============================================================ */
+
+const d2 = {
+  c: {
+    bg: '#0D100E',
+    panel: '#151A16',
+    ink: '#EDF0EC',
+    dim: '#87928A',
+    faint: '#7A857C',
+    line: '#242B26',
+    accent: '#C8F14B',
+    track: '#232A25',
+  },
+  mono: { fontFamily: "ui-monospace,'Cascadia Mono',Consolas,'Courier New',monospace",
+    fontVariantNumeric: 'tabular-nums' },
+};
+
+const D2_DATA = {
+  day: { date: '12.01', wd: 'TUE', spent: 52.40, cap: 55, left: 2.60,
+    rows: [
+      { t: '11:42', name: '食堂 · 午饭', amt: 11.00, tag: '饮食' },
+      { t: '13:05', name: '瑞幸 · 生椰拿铁', amt: 9.90, tag: '饮食' },
+      { t: '14:20', name: '打印店 · 论文打印', amt: 6.50, tag: '购物' },
+      { t: '16:30', name: '地铁 · 2 号线', amt: 4.00, tag: '交通' },
+      { t: '17:50', name: '食堂 · 晚饭', amt: 10.00, tag: '饮食' },
+      { t: '19:10', name: '蜜雪冰城 · 两杯', amt: 8.00, tag: '饮食' },
+      { t: '21:30', name: '校园卡 · 洗衣', amt: 3.00, tag: '住宿' },
+    ] },
+  main: [
+    { name: '饮食', amt: 38.90, color: '#C8F14B' },
+    { name: '购物', amt: 6.50, color: '#EDF0EC' },
+    { name: '交通', amt: 4.00, color: '#79837C' },
+    { name: '住宿', amt: 3.00, color: '#4E5B51' },
+  ],
+  sub: [
+    { name: '日常生活', amt: 44.40, color: '#C8F14B' },
+    { name: '恋爱', amt: 8.00, color: '#EDF0EC' },
+    { name: '旅游', amt: 0, color: '#4E5B51' },
+  ],
+  trend: [1840, 2210, 1980, 2350, 2140, 52.4],
+  months: ['JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'],
+  goals: [
+    { name: '2027 上海 Major', saved: 420, target: 2000, deadline: '2027-11-30',
+      days: 363, monthly: 153.84 },
+    { name: '北京旅游', saved: 0, target: 2500, deadline: '2027-06-30',
+      days: 210, monthly: 357.14 },
+    { name: '生活费结余', saved: 320, target: null, deadline: null, days: null, monthly: null },
+  ],
+};
+
+const y2 = n => n.toFixed(2);
+const pad2 = n => (n < 10 ? '0' : '') + n;
+
+/* --- 机身（暗色） --- */
+const d2FrameStyles = {
+  wrapper: { display: 'inline-block', padding: 10, background: '#141613', borderRadius: 44,
+    boxShadow: '0 0 0 2px #23261F, 0 24px 60px rgba(0,0,0,0.55)', position: 'relative' },
+  screen: { position: 'relative', borderRadius: 36, overflow: 'hidden', background: '#0D100E' },
+  statusBar: { position: 'absolute', top: 0, left: 0, right: 0, height: 30, display: 'flex',
+    alignItems: 'center', justifyContent: 'space-between', padding: '0 22px', fontSize: 12,
+    fontWeight: 500, fontFamily: 'Roboto,-apple-system,sans-serif', zIndex: 20,
+    pointerEvents: 'none', color: '#B9C2BB' },
+  punchHole: { position: 'absolute', top: 9, left: '50%', transform: 'translateX(-50%)',
+    width: 12, height: 12, background: '#000', borderRadius: '50%', zIndex: 30 },
+  content: { position: 'absolute', top: 30, left: 0, right: 0, overflow: 'auto' },
+  navBar: { position: 'absolute', bottom: 0, left: 0, right: 0, height: 22, display: 'flex',
+    alignItems: 'center', justifyContent: 'center', zIndex: 10 },
+};
+
+function D2Frame({ children, tabBar = null }) {
+  return (
+    <div style={d2FrameStyles.wrapper}>
+      <div style={{ ...d2FrameStyles.screen, width: 360, height: 780 }}>
+        <div style={d2FrameStyles.statusBar}>
+          <span>9:41</span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="#B9C2BB">
+              <rect x="0" y="6" width="2" height="4" rx="0.5"/><rect x="4" y="4" width="2" height="6" rx="0.5"/>
+              <rect x="8" y="2" width="2" height="8" rx="0.5"/><rect x="12" y="0" width="2" height="10" rx="0.5"/>
+            </svg>
+            <svg width="13" height="9" viewBox="0 0 14 10" fill="none">
+              <path d="M7 9a1 1 0 100-2 1 1 0 000 2z" fill="#B9C2BB"/>
+              <path d="M3 6a5 5 0 018 0" stroke="#B9C2BB" strokeWidth="1.2"/>
+              <path d="M0.5 3.5a11 11 0 0113 0" stroke="#B9C2BB" strokeWidth="1.2" opacity="0.6"/>
+            </svg>
+            <div style={{ width: 20, height: 9, border: '1.4px solid #B9C2BB', borderRadius: 2,
+              padding: 1 }}><div style={{ width: '86%', height: '100%', background: '#B9C2BB',
+              borderRadius: 1 }}/></div>
+          </div>
+        </div>
+        <div style={d2FrameStyles.punchHole} />
+        <div style={{ ...d2FrameStyles.content, bottom: tabBar ? 74 : 22 }}>{children}</div>
+        {tabBar && (
+          <div style={{ position: 'absolute', left: 0, right: 0, bottom: 22, height: 52,
+            background: '#0D100E', borderTop: `1px solid ${d2.c.line}`, zIndex: 15,
+            display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 46 }}>
+            {tabBar}
+          </div>
+        )}
+        <div style={d2FrameStyles.navBar}>
+          <div style={{ width: 96, height: 3.5, background: 'rgba(255,255,255,0.4)',
+            borderRadius: 999 }}/>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* --- 丝印式小标签 --- */
+function Silk({ children, style }) {
+  return (
+    <div className="mono" style={{ fontSize: 9, letterSpacing: '0.2em', color: d2.c.dim,
+      textTransform: 'uppercase', ...style }}>{children}</div>
+  );
+}
+
+/* --- 计量尺：实心段 + 未走刻度 + 终点墙 --- */
+function D2Ruler({ spent, cap, lower, w = 292, h = 74, showTicks = true }) {
+  const padL = 2, span = w - 8;
+  const pct = Math.min(spent / cap, 1);
+  const x = padL + span * pct;
+  const endX = padL + span;
+  const lowerX = lower ? padL + span * (lower / cap) : null;
+  const ticks = [];
+  for (let i = 0; i <= 11; i++) {
+    const tx = padL + (span / 11) * i;
+    const major = i % 2 === 0;
+    ticks.push(<line key={'t' + i} x1={tx} y1={30} x2={tx} y2={major ? 40 : 35}
+      stroke={d2.c.faint} strokeWidth="1"/>);
+  }
+  return (
+    <svg width={w} height={h} viewBox={`0 0 ${w} ${h}`} style={{ display: 'block' }}>
+      {/* 刻度 */}
+      {showTicks && ticks}
+      {/* 底轨 */}
+      <line x1={padL} y1={34} x2={endX} y2={34} stroke={d2.c.track} strokeWidth="6"
+        strokeLinecap="butt"/>
+      {/* 实心段 */}
+      <line x1={padL} y1={34} x2={Math.max(x, padL + 1)} y2={34} stroke={d2.c.accent}
+        strokeWidth="6" strokeLinecap="butt"/>
+      {/* 今天的位置：一条竖标 */}
+      <line x1={x} y1={20} x2={x} y2={48} stroke={d2.c.accent} strokeWidth="1.6"/>
+      <circle cx={x} cy={34} r="3.4" fill={d2.c.bg} stroke={d2.c.accent} strokeWidth="1.6"/>
+      {/* 下限标记 */}
+      {lowerX && <line x1={lowerX} y1={28} x2={lowerX} y2={40} stroke={d2.c.dim}
+        strokeWidth="1" strokeDasharray="1 2"/>}
+      {/* 两端读数 */}
+      <text x={padL} y={h - 2} fontSize="10" fill={d2.c.faint} className="mono">0</text>
+      <text x={endX} y={h - 2} fontSize="10" fill={d2.c.dim} textAnchor="end"
+        className="mono">{cap}</text>
+      {lowerX && (
+        <text x={lowerX} y={h - 2} fontSize="9" fill={d2.c.faint} textAnchor="middle"
+          className="mono">{lower}</text>
+      )}
+    </svg>
+  );
+}
+
+/* --- 带刻度的环（仪表式饼图） --- */
+function D2Gauge({ slices, size = 132, stroke = 9 }) {
+  const cx = size / 2, cy = size / 2;
+  const r = (size - stroke) / 2 - 6;
+  const c = 2 * Math.PI * r;
+  const total = slices.reduce((a, b) => a + b.amt, 0) || 1;
+  let acc = 0;
+  const ticks = [];
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2 - Math.PI / 2;
+    const rr1 = size / 2 - 2, rr2 = size / 2 - (i % 4 === 0 ? 7 : 4.5);
+    ticks.push(<line key={'k' + i}
+      x1={cx + Math.cos(a) * rr1} y1={cy + Math.sin(a) * rr1}
+      x2={cx + Math.cos(a) * rr2} y2={cy + Math.sin(a) * rr2}
+      stroke={i % 4 === 0 ? d2.c.faint : '#1E251F'} strokeWidth="1"/>);
+  }
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ flex: 'none' }}>
+      {ticks}
+      <circle cx={cx} cy={cy} r={r} fill="none" stroke={d2.c.track} strokeWidth={stroke}/>
+      {slices.map((s, i) => {
+        const len = c * (s.amt / total);
+        const el = (
+          <circle key={i} cx={cx} cy={cy} r={r} fill="none" stroke={s.color}
+            strokeWidth={stroke} strokeDasharray={`${Math.max(len - 1.4, 0)} ${c - Math.max(len - 1.4, 0)}`}
+            strokeDashoffset={-acc * c} transform={`rotate(-90 ${cx} ${cy})`}/>
+        );
+        acc += s.amt / total;
+        return el;
+      })}
+    </svg>
+  );
+}
+
+/* --- 读数行：标签左、数值右对齐 --- */
+function D2ReadRow({ label, value, sub, hot }) {
+  return (
+    <div style={{ display: 'flex', alignItems: 'baseline', padding: '11px 0',
+      borderBottom: `1px solid ${d2.c.line}` }}>
+      <span style={{ fontSize: 12.5, color: d2.c.ink, flex: 1 }}>{label}</span>
+      {sub && <span className="mono" style={{ fontSize: 9, color: d2.c.faint,
+        marginRight: 10, letterSpacing: '0.1em' }}>{sub}</span>}
+      <span className="mono" style={{ fontSize: 13.5, color: hot ? d2.c.accent : d2.c.ink }}>
+        {value}
+      </span>
+    </div>
+  );
+}
+
+/* ============ 屏 1 · 流水 ============ */
+function S2Flow() {
+  const d = D2_DATA.day;
+  return (
+    <div style={{ background: d2.c.bg, minHeight: '100%', padding: '20px 26px 12px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d2.c.line}` }}>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 8 }}>
+          <span className="mono" style={{ fontSize: 15, color: d2.c.ink,
+            letterSpacing: '0.1em' }}>{d.date}</span>
+          <Silk>{d.wd}</Silk>
+        </div>
+        <Silk style={{ color: d2.c.faint }}>LEDGER</Silk>
+      </div>
+
+      <div style={{ height: 22 }} />
+      <Silk>LEFT / TODAY</Silk>
+      <div className="mono" style={{ fontSize: 58, lineHeight: 1.02, color: d2.c.accent,
+        letterSpacing: '-0.02em', marginTop: 6 }}>
+        {y2(d.left)}
+      </div>
+      <div style={{ display: 'flex', gap: 20, marginTop: 10 }}>
+        <span className="mono" style={{ fontSize: 10.5, color: d2.c.dim }}>
+          SPENT {y2(d.spent)}
+        </span>
+        <span className="mono" style={{ fontSize: 10.5, color: d2.c.dim }}>
+          CAP {y2(d.cap)}
+        </span>
+        <span className="mono" style={{ fontSize: 10.5, color: d2.c.dim }}>
+          FLR 20.00
+        </span>
+      </div>
+
+      <div style={{ height: 20 }} />
+      <div style={{ background: d2.c.panel, padding: '14px 12px 6px',
+        border: `1px solid ${d2.c.line}` }}>
+        <D2Ruler spent={d.spent} cap={d.cap} lower={20} w={286} h={70} />
+        <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 2 }}>
+          <Silk>今日进度</Silk>
+          <span className="mono" style={{ fontSize: 9.5, color: d2.c.accent }}>
+            {Math.round(d.spent / d.cap * 100)}%
+          </span>
+        </div>
+      </div>
+
+      <div style={{ height: 20 }} />
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        marginBottom: 4 }}>
+        <Silk>TODAY · 7 ENTRIES</Silk>
+        <span className="mono" style={{ fontSize: 9, color: d2.c.faint }}>SWIPE ↑</span>
+      </div>
+      {d.rows.map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '9px 0',
+          borderBottom: `1px solid ${d2.c.line}` }}>
+          <span className="mono" style={{ fontSize: 9.5, color: d2.c.faint, width: 40,
+            flex: 'none', letterSpacing: '0.04em' }}>{r.t}</span>
+          <span style={{ fontSize: 12, color: d2.c.ink, flex: 1, overflow: 'hidden',
+            textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+          <span className="mono" style={{ fontSize: 9, color: d2.c.faint, marginRight: 8,
+            letterSpacing: '0.06em' }}>{r.tag}</span>
+          <span className="mono" style={{ fontSize: 12.5, color: d2.c.ink }}>{y2(r.amt)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============ 屏 2 · 分类 ============ */
+function S2Insights() {
+  const [dir, setDir] = React.useState('out');
+  const rows = dir === 'out' ? D2_DATA.main : D2_DATA.sub;
+  const total = 52.40;
+  const max = Math.max(...D2_DATA.trend);
+  const tr = D2_DATA.trend;
+  const tw = 308, th = 104, baseY = 78, topY = 12;
+  const px = i => 18 + i * ((tw - 40) / 5);
+  const py = v => baseY - (v / (max * 1.1)) * (baseY - topY);
+  const dPath = tr.map((v, i) => (i ? 'L' : 'M') + px(i) + ',' + py(v)).join(' ');
+  return (
+    <div style={{ background: d2.c.bg, minHeight: '100%', padding: '20px 26px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d2.c.line}` }}>
+        <Silk style={{ fontSize: 10, color: d2.c.ink }}>BREAKDOWN</Silk>
+        <div style={{ display: 'flex', gap: 14 }}>
+          {[['out', 'OUT'], ['in', 'IN']].map(([k, l]) => (
+            <span key={k} onClick={() => setDir(k)} className="mono" style={{
+              fontSize: 10, letterSpacing: '0.14em', cursor: 'pointer',
+              color: dir === k ? d2.c.accent : d2.c.faint,
+              borderBottom: `1px solid ${dir === k ? d2.c.accent : 'transparent'}`,
+              paddingBottom: 2,
+            }}>{l}</span>
+          ))}
+        </div>
+      </div>
+
+      <div style={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
+        padding: '16px 0 14px' }}>
+        <div>
+          <Silk>NET / THIS MONTH</Silk>
+          <div className="mono" style={{ fontSize: 40, color: d2.c.ink, lineHeight: 1.1,
+            letterSpacing: '-0.02em', marginTop: 4 }}>{y2(total)}</div>
+        </div>
+        <div style={{ textAlign: 'right' }}>
+          <Silk>BUDGET</Silk>
+          <div className="mono" style={{ fontSize: 12, color: d2.c.dim, marginTop: 4 }}>
+            2000.00
+          </div>
+          <div className="mono" style={{ fontSize: 12, color: d2.c.dim }}>LEFT 1947.60</div>
+        </div>
+      </div>
+
+      <div style={{ height: 1, background: d2.c.line }} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 18 }}>
+        <D2Gauge slices={rows} size={158} stroke={11} />
+        <div style={{ flex: 1 }}>
+          {rows.map((s, i) => (
+            <div key={i} style={{ display: 'flex', alignItems: 'center', marginBottom: 11 }}>
+              <span style={{ width: 7, height: 7, background: s.color, marginRight: 9,
+                flex: 'none' }} />
+              <span style={{ fontSize: 12, color: d2.c.ink, flex: 1 }}>{s.name}</span>
+              <span className="mono" style={{ fontSize: 11, color: d2.c.dim }}>
+                {y2(s.amt)}
+              </span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 12,
+        paddingTop: 10, borderTop: `1px solid ${d2.c.line}` }}>
+        <Silk>{dir === 'out' ? 'MAIN · 主类别' : 'SUB · 副类别'}</Silk>
+        <span className="mono" style={{ fontSize: 10, color: d2.c.dim }}>SUM {y2(total)}</span>
+      </div>
+
+      <div style={{ height: 22 }} />
+      <Silk>SECONDARY · 副类别</Silk>
+      <div style={{ marginTop: 12 }}>
+        {(dir === 'out' ? D2_DATA.sub : D2_DATA.main).map((s, i) => {
+          const ratio = total ? s.amt / total : 0;
+          return (
+            <div key={i} style={{ marginBottom: 13 }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between',
+                alignItems: 'baseline', marginBottom: 5 }}>
+                <span style={{ fontSize: 12, color: d2.c.ink }}>{s.name}</span>
+                <span className="mono" style={{ fontSize: 10.5, color: d2.c.dim }}>
+                  {y2(s.amt)} · {Math.round(ratio * 100)}%
+                </span>
+              </div>
+              <div style={{ height: 5, background: d2.c.track, position: 'relative' }}>
+                <div style={{ position: 'absolute', left: 0, top: 0, bottom: 0,
+                  width: (ratio * 100) + '%', background: s.color }} />
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div style={{ height: 20 }} />
+      <Silk>TREND · 月度净支出</Silk>
+      <svg width={tw} height={th} viewBox={`0 0 ${tw} ${th}`}
+        style={{ display: 'block', marginTop: 12 }}>
+        <line x1="0" y1={baseY} x2={tw} y2={baseY} stroke={d2.c.line} strokeWidth="1"/>
+        <line x1={px(0)} y1={topY} x2={px(5)} y2={topY} stroke={d2.c.line}
+          strokeDasharray="1 4"/>
+        {tr.map((v, i) => (
+          <line key={'g' + i} x1={px(i)} y1={py(v)} x2={px(i)} y2={baseY}
+            stroke="#1B211C" strokeWidth="1"/>
+        ))}
+        <path d={dPath} fill="none" stroke="#9AA69D" strokeWidth="1.4"
+          strokeLinejoin="round" strokeLinecap="round"/>
+        {tr.map((v, i) => (
+          <circle key={i} cx={px(i)} cy={py(v)} r={i === 5 ? 3.2 : 2}
+            fill={i === 5 ? d2.c.accent : d2.c.bg}
+            stroke={i === 5 ? d2.c.accent : '#9AA69D'} strokeWidth="1.4"/>
+        ))}
+        {D2_DATA.months.map((m, i) => (
+          <text key={m} x={px(i)} y={th - 6} fontSize="9.5"
+            fill={i === 5 ? d2.c.dim : d2.c.faint} textAnchor="middle"
+            className="mono">{m}</text>
+        ))}
+      </svg>
+    </div>
+  );
+}
+
+/* ============ 屏 3 · 目标 ============ */
+function S2Goals() {
+  return (
+    <div style={{ background: d2.c.bg, minHeight: '100%', padding: '20px 26px 14px' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d2.c.line}` }}>
+        <Silk style={{ fontSize: 10, color: d2.c.ink }}>TARGETS</Silk>
+        <span className="mono" style={{ fontSize: 9.5, color: d2.c.accent,
+          letterSpacing: '0.12em', cursor: 'pointer' }}>+ NEW</span>
+      </div>
+      <div style={{ height: 20 }} />
+      {D2_DATA.goals.map((g, i) => {
+        const pct = g.target ? Math.min(g.saved / g.target, 1) : null;
+        return (
+          <div key={i} style={{ background: d2.c.panel, border: `1px solid ${d2.c.line}`,
+            padding: '14px 14px 12px', marginBottom: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between',
+              alignItems: 'baseline', marginBottom: 8 }}>
+              <span style={{ fontSize: 12, color: d2.c.ink }}>{g.name}</span>
+              <Silk style={{ fontSize: 8 }}>{pad2(i + 1)} / 03</Silk>
+            </div>
+            <div className="mono" style={{ fontSize: 30, color: d2.c.ink,
+              letterSpacing: '-0.01em', lineHeight: 1.1 }}>
+              {y2(g.saved)}
+            </div>
+            {pct !== null && (
+              <React.Fragment>
+                <div style={{ marginTop: 10 }}>
+                  <D2Ruler spent={g.saved} cap={g.target} w={262} h={46} showTicks={false} />
+                </div>
+                <div style={{ display: 'flex', justifyContent: 'space-between',
+                  marginTop: 4 }}>
+                  <span className="mono" style={{ fontSize: 9, color: d2.c.faint }}>
+                    TARGET {y2(g.target)}
+                  </span>
+                  <span className="mono" style={{ fontSize: 9, color: d2.c.accent }}>
+                    {Math.round(pct * 100)}%
+                  </span>
+                </div>
+              </React.Fragment>
+            )}
+            {g.deadline ? (
+              <div style={{ display: 'flex', gap: 14, marginTop: 10,
+                paddingTop: 8, borderTop: `1px solid ${d2.c.line}` }}>
+                <span className="mono" style={{ fontSize: 9, color: d2.c.dim }}>
+                  D-{g.days}
+                </span>
+                <span className="mono" style={{ fontSize: 9, color: d2.c.dim }}>
+                  {g.deadline}
+                </span>
+                <span className="mono" style={{ fontSize: 9, color: d2.c.dim,
+                  marginLeft: 'auto' }}>/MO {y2(g.monthly)}</span>
+              </div>
+            ) : (
+              <div style={{ marginTop: 10, paddingTop: 8, borderTop: `1px solid ${d2.c.line}` }}>
+                <Silk style={{ fontSize: 8 }}>NO TARGET · NO DATE</Silk>
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <div style={{ display: 'flex', gap: 10, marginTop: 6 }}>
+        <div style={{ flex: 1, border: `1px solid ${d2.c.line}`, textAlign: 'center',
+          padding: '10px 0' }} className="mono">
+          <span style={{ fontSize: 10, color: d2.c.dim, letterSpacing: '0.14em' }}>DEPOSIT</span>
+        </div>
+        <div style={{ flex: 1, border: `1px solid ${d2.c.line}`, textAlign: 'center',
+          padding: '10px 0' }} className="mono">
+          <span style={{ fontSize: 10, color: d2.c.dim, letterSpacing: '0.14em' }}>WITHDRAW</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 4 · 记账 ============ */
+function S2Record() {
+  const [dir, setDir] = React.useState('out');
+  const keys = ['1','2','3','4','5','6','7','8','9','.','0','⌫'];
+  const fields = dir === 'out'
+    ? [['CAT', '饮食 / 日常生活'], ['PAY', '微信'], ['USE', '午饭'], ['TO', '食堂']]
+    : [['CAT', '生活费 / 父母'], ['SRC', '微信'], ['FROM', '妈妈']];
+  return (
+    <div style={{ background: d2.c.bg, minHeight: '100%', padding: '20px 22px 10px',
+      display: 'flex', flexDirection: 'column' }}>
+      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline',
+        paddingBottom: 12, borderBottom: `1px solid ${d2.c.line}` }}>
+        <Silk style={{ fontSize: 10, color: d2.c.ink }}>NEW ENTRY</Silk>
+        <div style={{ display: 'flex', gap: 14 }}>
+          {[['out', 'OUT'], ['in', 'IN']].map(([k, l]) => (
+            <span key={k} onClick={() => setDir(k)} className="mono" style={{
+              fontSize: 10, letterSpacing: '0.14em', cursor: 'pointer',
+              color: dir === k ? d2.c.accent : d2.c.faint,
+              borderBottom: `1px solid ${dir === k ? d2.c.accent : 'transparent'}`,
+              paddingBottom: 2,
+            }}>{l}</span>
+          ))}
+        </div>
+      </div>
+
+      {/* 读数窗 */}
+      <div style={{ background: d2.c.panel, border: `1px solid ${d2.c.line}`,
+        marginTop: 16, padding: '18px 16px 14px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline' }}>
+          <Silk>AMOUNT · CNY</Silk>
+          <span className="mono" style={{ fontSize: 9, color: d2.c.faint }}>12.01</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'flex-end',
+          marginTop: 6 }}>
+          <span className="mono" style={{ fontSize: 16, color: d2.c.dim,
+            marginRight: 6 }}>¥</span>
+          <span className="mono" style={{ fontSize: 48, color: d2.c.ink,
+            letterSpacing: '-0.01em', lineHeight: 1 }}>0.00</span>
+          <span style={{ width: 2, height: 38, background: d2.c.accent, marginLeft: 3,
+            marginBottom: 4 }} />
+        </div>
+      </div>
+
+      {fields.map(([k, v], i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '11px 0',
+          borderBottom: `1px solid ${d2.c.line}` }}>
+          <Silk style={{ width: 46, flex: 'none', fontSize: 8 }}>{k}</Silk>
+          <span style={{ fontSize: 12, color: d2.c.ink, flex: 1 }}>{v}</span>
+          <span className="mono" style={{ fontSize: 11, color: d2.c.faint }}>›</span>
+        </div>
+      ))}
+
+      <div style={{ flex: 1, minHeight: 10 }} />
+      {/* 键盘 */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6,
+        marginTop: 12 }}>
+        {keys.map((k, i) => (
+          <div key={i} style={{ background: d2.c.panel, border: `1px solid ${d2.c.line}`,
+            borderBottom: `3px solid #0A0D0A`, textAlign: 'center', padding: '13px 0',
+            cursor: 'pointer' }}>
+            <span className="mono" style={{ fontSize: 16, color: d2.c.ink }}>{k}</span>
+          </div>
+        ))}
+      </div>
+      <div style={{ background: d2.c.accent, textAlign: 'center', padding: '14px 0',
+        marginTop: 6, marginBottom: 2 }}>
+        <span className="mono" style={{ fontSize: 12, color: '#0D100E',
+          letterSpacing: '0.2em', fontWeight: 700 }}>SAVE</span>
+      </div>
+    </div>
+  );
+}
+
+/* ============ 屏 5 · 搜索 ============ */
+function S2Search() {
+  const [dir, setDir] = React.useState('ALL');
+  const [main, setMain] = React.useState('ALL');
+  const [sub, setSub] = React.useState('ALL');
+  const [pay, setPay] = React.useState('ALL');
+
+  const Group = ({ label, items, val, set }) => (
+    <div style={{ display: 'flex', alignItems: 'baseline', padding: '9px 0',
+      borderBottom: `1px solid ${d2.c.line}` }}>
+      <Silk style={{ width: 54, flex: 'none', fontSize: 7.5 }}>{label}</Silk>
+      <div style={{ display: 'flex', flexWrap: 'wrap', gap: 17, flex: 1 }}>
+        {items.map(it => {
+          const on = val === it;
+          return (
+            <span key={it} onClick={() => set(it)} className="mono" style={{
+              fontSize: 10, cursor: 'pointer', letterSpacing: '0.02em',
+              color: on ? '#0D100E' : d2.c.dim,
+              background: on ? d2.c.accent : 'transparent',
+              padding: on ? '2px 6px' : '2px 0',
+            }}>{it}</span>
+          );
+        })}
+      </div>
+    </div>
+  );
+
+  return (
+    <div style={{ background: d2.c.bg, minHeight: '100%', padding: '20px 26px 14px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingBottom: 12,
+        borderBottom: `1px solid ${d2.c.line}` }}>
+        <span className="mono" style={{ fontSize: 13, color: d2.c.dim }}>←</span>
+        <span className="mono" style={{ fontSize: 12, color: d2.c.ink }}>QUERY</span>
+        <span style={{ width: 1.5, height: 14, background: d2.c.accent }} />
+        <span style={{ marginLeft: 'auto' }} className="mono">
+          <span style={{ fontSize: 9, color: d2.c.faint }}>7 HITS</span>
+        </span>
+      </div>
+
+      <div style={{ marginTop: 6 }}>
+        <Group label="DIR" items={['ALL', 'OUT', 'IN', 'REF', 'XFR']}
+          val={dir} set={setDir} />
+        <Group label="MAIN" items={['ALL', '饮食', '购物', '交通', '住宿']}
+          val={main} set={setMain} />
+        <Group label="SUB" items={['ALL', '旅游', '恋爱', '日常生活']}
+          val={sub} set={setSub} />
+        <Group label="PAY" items={['ALL', '微信', '支付宝']} val={pay} set={setPay} />
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 16,
+        marginBottom: 6 }}>
+        <Silk>RESULTS</Silk>
+        <span className="mono" style={{ fontSize: 9.5, color: d2.c.dim }}>SUM 52.40</span>
+      </div>
+      {D2_DATA.day.rows.slice(0, 6).map((r, i) => (
+        <div key={i} style={{ display: 'flex', alignItems: 'center', padding: '10px 0',
+          borderBottom: `1px solid ${d2.c.line}` }}>
+          <span className="mono" style={{ fontSize: 9, color: d2.c.faint, width: 36,
+            flex: 'none' }}>{r.t}</span>
+          <span style={{ fontSize: 12, color: d2.c.ink, flex: 1, overflow: 'hidden',
+            textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{r.name}</span>
+          <span className="mono" style={{ fontSize: 12, color: d2.c.ink }}>{y2(r.amt)}</span>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/* ============ 展示板：closeup 构图 ============ */
+const D2_SCREENS = [
+  { id: 'flow', C: S2Flow }, { id: 'insights', C: S2Insights }, { id: 'goals', C: S2Goals },
+  { id: 'record', C: S2Record }, { id: 'search', C: S2Search },
+];
+
+function D2Tabs({ active, onPick }) {
+  return [['flow', '流水'], ['insights', '分类'], ['goals', '目标']].map(([id, label]) => {
+    const on = active === id;
+    return (
+      <span key={id} onClick={() => onPick(id)} style={{ cursor: 'pointer', paddingBottom: 5,
+        borderBottom: `1.5px solid ${on ? d2.c.accent : 'transparent'}` }}>
+        <span className="mono" style={{ fontSize: 10, letterSpacing: '0.16em',
+          color: on ? d2.c.ink : d2.c.faint }}>{label}</span>
+      </span>
+    );
+  });
+}
+
+function D2Phone({ initial }) {
+  const [screen, setScreen] = React.useState(initial || 'flow');
+  const S = (D2_SCREENS.find(s => s.id === screen) || D2_SCREENS[0]).C;
+  const withTab = ['flow', 'insights', 'goals'].indexOf(screen) >= 0;
+  return (
+    <div>
+      <D2Frame tabBar={withTab ? <D2Tabs active={screen} onPick={setScreen} /> : null}>
+        <S />
+      </D2Frame>
+      <div style={{ display: 'flex', gap: 5, marginTop: 10, justifyContent: 'center' }}>
+        {D2_SCREENS.map(s => (
+          <span key={s.id} onClick={() => setScreen(s.id)} style={{
+            width: 6, height: 6, borderRadius: 3, cursor: 'pointer',
+            background: screen === s.id ? d2.c.accent : '#2A302B',
+          }} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function D2Board() {
+  return (
+    <div style={{ width: 1440, height: 1700, background: '#0A0C0A', position: 'relative' }}>
+      {/* 背景网格：仪器感 */}
+      <div style={{ position: 'absolute', inset: 0, opacity: 0.5,
+        backgroundImage: 'linear-gradient(#12150F 1px, transparent 1px), linear-gradient(90deg, #12150F 1px, transparent 1px)',
+        backgroundSize: '48px 48px' }} />
+
+      <div style={{ position: 'absolute', left: 64, top: 56 }}>
+        <div className="mono" style={{ fontSize: 10, letterSpacing: '0.3em',
+          color: d2.c.dim, marginBottom: 16 }}>DIRECTION 02</div>
+        <div style={{ fontSize: 34, color: d2.c.ink, letterSpacing: '-0.01em',
+          marginBottom: 14, lineHeight: 1.15 }}>一把有终点的尺</div>
+        <div style={{ fontSize: 13, color: '#9BA59C', lineHeight: 1.85, maxWidth: 306 }}>
+          借 Teenage Engineering 的读数排布，与 GO Club 的「实心段 + 未走刻度」。
+          一天的钱是从 0 走到 55 的一段路，尺有终点，钱也有。全屏只有一处彩色。
+        </div>
+        <div className="mono" style={{ fontSize: 9, color: d2.c.faint, letterSpacing: '0.14em',
+          marginTop: 26 }}>CLICK DOTS TO SWITCH</div>
+      </div>
+
+      {/* hero */}
+      <div style={{ position: 'absolute', left: 520, top: 96 }}>
+        <D2Phone initial="flow" />
+        <div className="mono" style={{ fontSize: 10, color: d2.c.dim, marginTop: 12,
+          textAlign: 'center', letterSpacing: '0.1em' }}>FLOW · 今天还剩</div>
+      </div>
+
+      {/* 左侧：局部特写 */}
+      <div style={{ position: 'absolute', left: 60, top: 330, width: 400 }}>
+        <div className="mono" style={{ fontSize: 9, color: d2.c.faint, letterSpacing: '0.2em',
+          marginBottom: 12 }}>CLOSE-UP · 计量尺 ×2</div>
+        <div style={{ background: d2.c.panel, border: `1px solid ${d2.c.line}`,
+          padding: '22px 20px 12px' }}>
+          <div className="mono" style={{ fontSize: 9, color: d2.c.dim,
+            letterSpacing: '0.16em', marginBottom: 10 }}>TODAY 12.01 · CAP 55</div>
+          <div style={{ transform: 'scale(1.14)', transformOrigin: 'top left',
+            width: 355 }}>
+            <D2Ruler spent={52.40} cap={55} lower={20} w={306} h={96} />
+          </div>
+          <div style={{ height: 34 }} />
+          <div style={{ display: 'flex', gap: 18, marginTop: 6 }}>
+            <div>
+              <div className="mono" style={{ fontSize: 8, color: d2.c.faint,
+                letterSpacing: '0.14em' }}>SPENT</div>
+              <div className="mono" style={{ fontSize: 15, color: d2.c.ink }}>52.40</div>
+            </div>
+            <div>
+              <div className="mono" style={{ fontSize: 8, color: d2.c.faint,
+                letterSpacing: '0.14em' }}>LEFT</div>
+              <div className="mono" style={{ fontSize: 15, color: d2.c.accent }}>02.60</div>
+            </div>
+            <div>
+              <div className="mono" style={{ fontSize: 8, color: d2.c.faint,
+                letterSpacing: '0.14em' }}>FLOOR</div>
+              <div className="mono" style={{ fontSize: 15, color: d2.c.dim }}>20.00</div>
+            </div>
+          </div>
+        </div>
+        <div style={{ fontSize: 11, color: '#828C84', lineHeight: 1.75, marginTop: 14 }}>
+          实心段已经走到 52.40，剩下的刻度只有 2.60。终点那道竖线是 55 元的墙，
+          虚线是 20 元的下限——低于它只标蓝，不报警。
+        </div>
+      </div>
+
+      {/* 右列 */}
+      <div style={{ position: 'absolute', left: 1010, top: 200, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D2Phone initial="insights" />
+        <div className="mono" style={{ fontSize: 10, color: d2.c.dim, marginTop: 10,
+          textAlign: 'center', letterSpacing: '0.1em' }}>BREAKDOWN</div>
+      </div>
+      <div style={{ position: 'absolute', left: 1010, top: 920, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D2Phone initial="goals" />
+        <div className="mono" style={{ fontSize: 10, color: d2.c.dim, marginTop: 10,
+          textAlign: 'center', letterSpacing: '0.1em' }}>TARGETS</div>
+      </div>
+
+      {/* 左下 */}
+      <div style={{ position: 'absolute', left: 60, top: 1000, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D2Phone initial="record" />
+        <div className="mono" style={{ fontSize: 10, color: d2.c.dim, marginTop: 10,
+          textAlign: 'center', letterSpacing: '0.1em' }}>NEW ENTRY</div>
+      </div>
+      <div style={{ position: 'absolute', left: 556, top: 1032, transform: 'scale(0.8)',
+        transformOrigin: 'top left' }}>
+        <D2Phone initial="search" />
+        <div className="mono" style={{ fontSize: 10, color: d2.c.dim, marginTop: 10,
+          textAlign: 'center', letterSpacing: '0.1em' }}>QUERY</div>
+      </div>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<D2Board />);
+</script>
+</body>
+</html>
